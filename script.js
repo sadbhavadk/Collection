@@ -36,6 +36,11 @@ const collectionEmpty = document.getElementById("collection-empty");
 const mediaDialog = document.getElementById("media-dialog");
 const mediaDetails = document.getElementById("media-details");
 const dialogClose = document.getElementById("dialog-close");
+const addMovieButton = document.getElementById("add-movie-button");
+const addMovieDialog = document.getElementById("add-movie-dialog");
+const addMovieForm = document.getElementById("add-movie-form");
+const addMovieMessage = document.getElementById("add-movie-message");
+const addMovieClose = document.getElementById("add-movie-close");
 const themeToggle = document.getElementById("theme-toggle");
 
 let selectedImportData = null;
@@ -368,6 +373,107 @@ statusFilter.addEventListener("change", renderCollection);
 dialogClose.addEventListener("click", () => mediaDialog.close());
 mediaDialog.addEventListener("click", event => {
     if (event.target === mediaDialog) mediaDialog.close();
+});
+
+addMovieButton.addEventListener("click", () => {
+    addMovieMessage.textContent = "";
+    addMovieDialog.showModal();
+    document.getElementById("movie-title-input").focus();
+});
+addMovieClose.addEventListener("click", () => addMovieDialog.close());
+addMovieForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    addMovieMessage.textContent = "";
+
+    const title = document.getElementById("movie-title-input").value.trim();
+    if (!title) {
+        addMovieMessage.textContent = "Enter a movie title.";
+        return;
+    }
+    const yearValue = document.getElementById("movie-year-input").value;
+    const releaseYear = yearValue ? Number(yearValue) : null;
+    const identity = mediaIdentity({ title, media_type: "movie", release_year: releaseYear });
+    if (collectionRows.some(row => mediaIdentity(row) === identity)) {
+        addMovieMessage.textContent = `“${title}” is already in your movie list.`;
+        return;
+    }
+
+    const posterValue = document.getElementById("movie-poster-input").value.trim();
+    let posterPath = null;
+    if (posterValue) {
+        try {
+            const posterUrl = new URL(posterValue);
+            if (posterUrl.protocol !== "https:" && posterUrl.protocol !== "http:") throw new Error();
+            posterPath = posterUrl.href;
+        } catch {
+            addMovieMessage.textContent = "Enter a valid http or https poster URL.";
+            return;
+        }
+    }
+
+    const durationValue = document.getElementById("movie-duration-input").value;
+    const watchedValue = document.getElementById("movie-watched-input").value;
+    const durationMinutes = durationValue === "" ? null : Number(durationValue);
+    const watchedMinutes = watchedValue === "" ? 0 : Number(watchedValue);
+    if ((durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes < 1)) ||
+        !Number.isFinite(watchedMinutes) || watchedMinutes < 0 ||
+        (watchedMinutes > 0 && durationMinutes === null) ||
+        (durationMinutes !== null && watchedMinutes > durationMinutes)) {
+        addMovieMessage.textContent = "Watch time cannot exceed the movie length. Add the movie length first.";
+        return;
+    }
+    if (releaseYear !== null && (!Number.isInteger(releaseYear) || releaseYear < 1800 || releaseYear > 3000)) {
+        addMovieMessage.textContent = "Enter a valid release year.";
+        return;
+    }
+
+    const durationSeconds = durationMinutes === null ? null : durationMinutes * 60;
+    let watchedSeconds = durationMinutes === null ? null : watchedMinutes * 60;
+    let watchStatus = document.getElementById("movie-status-input").value;
+    if (durationMinutes !== null && watchedMinutes === durationMinutes) {
+        watchStatus = "watched";
+    } else if (watchedMinutes > 0) {
+        watchStatus = "in_progress";
+    } else if (watchStatus === "watched" && durationSeconds !== null) {
+        watchedSeconds = durationSeconds;
+    }
+
+    const submitButton = addMovieForm.querySelector("button[type=submit]");
+    submitButton.disabled = true;
+    try {
+        const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+        if (authError || !authData.user) throw new Error("Your session expired. Log in again to add a movie.");
+
+        const { data, error } = await supabaseClient.from("media").insert({
+            user_id: authData.user.id,
+            source_id: null,
+            title,
+            media_type: "movie",
+            release_year: releaseYear,
+            poster_path: posterPath,
+            watch_status: watchStatus,
+            progress_duration: durationSeconds,
+            progress_watched: watchedSeconds
+        }).select("id,title,media_type,release_year,poster_path,backdrop_path,watch_status,progress_duration,progress_watched,source_id").single();
+        if (error) {
+            if (error.code === "23505") throw new Error(`“${title}” is already in your movie list.`);
+            throw new Error(`Could not save the movie: ${error.message}`);
+        }
+
+        collectionRows.push(data);
+        collectionSearch.value = "";
+        typeFilter.value = "all";
+        statusFilter.value = "all";
+        renderCollection();
+        collectionMessage.textContent = `Added “${title}” to your collection.`;
+        collectionMessage.hidden = false;
+        addMovieForm.reset();
+        addMovieDialog.close();
+    } catch (error) {
+        addMovieMessage.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+    }
 });
 
 // ------------------------------
