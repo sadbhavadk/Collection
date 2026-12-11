@@ -43,7 +43,6 @@ let selectedImportData = null;
 let selectedImportPlan = null;
 let collectionRows = [];
 let loadedUserId = null;
-let selectedMediaId = null;
 
 function applyTheme(theme) {
     const selectedTheme = theme === "light" ? "light" : "dark";
@@ -259,8 +258,7 @@ function renderCollection() {
     for (const row of rows) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = `media-item${selectedMediaId === row.id ? " is-selected" : ""}`;
-        button.setAttribute("aria-pressed", String(selectedMediaId === row.id));
+        button.className = "media-item";
         button.setAttribute("aria-label", `View ${row.title} details`);
 
         const posterWrap = document.createElement("div");
@@ -277,11 +275,7 @@ function renderCollection() {
         meta.className = "media-meta";
         meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
         button.append(posterWrap, title, meta);
-        button.addEventListener("click", () => {
-            selectedMediaId = row.id;
-            renderCollection();
-            openMediaDetails(row);
-        });
+        button.addEventListener("click", () => openMediaDetails(row));
         mediaGrid.append(button);
     }
 }

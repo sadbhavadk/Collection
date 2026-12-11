@@ -421,14 +421,6 @@ input:focus {
     cursor: pointer;
 }
 
-.media-item.is-selected {
-    color: #000;
-    background: #2cff05;
-    border-radius: 9px;
-}
-.media-item.is-selected .media-meta { color: #202020; }
-.media-item:focus-visible { outline: 2px solid #2cff05; outline-offset: 4px; }
-
 .media-poster-wrap {
     position: relative;
     overflow: hidden;
