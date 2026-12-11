@@ -324,8 +324,7 @@ input:focus {
     margin-bottom: 22px;
 }
 
-.collection-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
-.collection-actions .primary-button { margin-top: 0; }
+.header-tools .add-movie-button { margin: 0; }
 
 .collection-controls input,
 .collection-controls select {
@@ -419,6 +418,9 @@ input:focus {
     color: #888;
     font-size: 12px;
 }
+.media-card-progress { margin-top: 8px; }
+.media-card-progress-times { display: flex; justify-content: space-between; gap: 8px; color: #999; font-size: 10px; }
+.movie-progress.media-card-progress-bar { width: 100%; height: 5px; margin-top: 4px; }
 
 .collection-empty {
     padding: 46px 0;
@@ -515,7 +517,7 @@ input:focus {
 .movie-progress {
     display: block;
     width: min(100%, 360px);
-    height: 12px;
+    height: 7px;
     margin-top: 20px;
     overflow: hidden;
     accent-color: #2cff05;

@@ -149,6 +149,7 @@ logoutButton.addEventListener("click", async () => {
 // Update the screen based on login status
 function updateScreen(session) {
     logoutButton.hidden = !session;
+    addMovieButton.hidden = !session;
     if (session) {
         authView.hidden = true;
         appView.hidden = false;
@@ -286,6 +287,24 @@ function renderCollection() {
         meta.className = "media-meta";
         meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
         button.append(posterWrap, title, meta);
+        if (row.media_type === "movie" && row.progress_duration > 0) {
+            const cardProgress = document.createElement("div");
+            cardProgress.className = "media-card-progress";
+            const times = document.createElement("div");
+            times.className = "media-card-progress-times";
+            const watchedTime = document.createElement("span");
+            watchedTime.textContent = `${formatWatchTime(row.progress_watched)} watched`;
+            const totalTime = document.createElement("span");
+            totalTime.textContent = `${formatWatchTime(row.progress_duration)} total`;
+            times.append(watchedTime, totalTime);
+            const progress = document.createElement("progress");
+            progress.className = "movie-progress media-card-progress-bar";
+            progress.max = row.progress_duration;
+            progress.value = Math.min(row.progress_duration, Math.max(0, row.progress_watched || 0));
+            progress.setAttribute("aria-label", `Watched ${formatWatchTime(row.progress_watched)} of ${formatWatchTime(row.progress_duration)}`);
+            cardProgress.append(times, progress);
+            button.append(cardProgress);
+        }
         button.addEventListener("click", () => openMediaDetails(row));
         mediaGrid.append(button);
     }
