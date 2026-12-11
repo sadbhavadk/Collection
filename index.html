@@ -12,7 +12,7 @@
     <header class="header">
         <a href="#" class="logo">collection<span>.</span></a>
         <div class="header-tools">
-            <span class="header-label">PERSONAL LIBRARY</span>
+            <button id="logout-button" class="secondary-button" type="button" hidden>Log out</button>
             <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
                 <span aria-hidden="true">☼</span> Light
             </button>
@@ -63,33 +63,7 @@
 
         <!-- Private library screen -->
         <section id="app-view" hidden>
-            <div class="library-heading">
-                <div>
-                    <p class="eyebrow">YOUR PERSONAL LIBRARY</p>
-                    <h1>My Collection</h1>
-                    <p class="subtitle">Your media, all in one place.</p>
-                </div>
-
-                <button id="logout-button" class="secondary-button" type="button">
-                    Log out
-                </button>
-            </div>
-
-            <div class="library-toolbar">
-                <div class="collection-tabs">
-                    <button class="selected" type="button" aria-current="page">Movies &amp; TV</button>
-                </div>
-                <span id="user-email" class="user-email"></span>
-            </div>
-
-            <section id="media-view" class="collection-section" aria-labelledby="collection-title">
-                <div class="collection-section-heading">
-                    <div>
-                        <p class="eyebrow">YOUR LIBRARY</p>
-                        <h2 id="collection-title">Browse collection</h2>
-                    </div>
-                    <p id="collection-count" class="collection-count" aria-live="polite"></p>
-                </div>
+            <section id="media-view" class="collection-section">
                 <div class="collection-controls">
                     <label class="search-field">
                         <span class="visually-hidden">Search titles</span>

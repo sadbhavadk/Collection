@@ -29,7 +29,6 @@ const importPreview = document.getElementById("import-preview");
 const importMessage = document.getElementById("import-message");
 const mediaGrid = document.getElementById("media-grid");
 const collectionMessage = document.getElementById("collection-message");
-const collectionCount = document.getElementById("collection-count");
 const collectionSearch = document.getElementById("collection-search");
 const typeFilter = document.getElementById("type-filter");
 const statusFilter = document.getElementById("status-filter");
@@ -142,12 +141,10 @@ logoutButton.addEventListener("click", async () => {
 
 // Update the screen based on login status
 function updateScreen(session) {
+    logoutButton.hidden = !session;
     if (session) {
         authView.hidden = true;
         appView.hidden = false;
-
-        document.getElementById("user-email").textContent =
-            session.user.email;
     } else {
         authView.hidden = false;
         appView.hidden = true;
@@ -248,7 +245,6 @@ function renderCollection() {
         (status === "all" || row.watch_status === status)
     );
     mediaGrid.replaceChildren();
-    collectionCount.textContent = `${rows.length} of ${uniqueRows.size} titles`;
     collectionEmpty.hidden = rows.length !== 0;
     collectionEmpty.querySelector("h3").textContent = collectionRows.length
         ? "No matching titles" : "Your collection is empty";
