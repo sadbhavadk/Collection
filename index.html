@@ -4,11 +4,80 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Collection</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <h1>Collection</h1>
-    <p>Your personal media library.</p>
+
+    <header class="header">
+        <a href="#" class="logo">collection<span>.</span></a>
+
+        <nav class="navigation">
+            <a href="#movies" class="active">Movies & TV</a>
+            <a href="#music" class="disabled">Music</a>
+        </nav>
+
+        <div class="header-right">
+            <span>Personal Library</span>
+        </div>
+    </header>
+
+    <main class="container" id="movies">
+
+        <section class="library-heading">
+            <div>
+                <p class="eyebrow">YOUR PERSONAL LIBRARY</p>
+                <h1>My Collection</h1>
+                <p class="subtitle">
+                    Everything you've watched, all in one place.
+                </p>
+            </div>
+
+            <button class="add-button" type="button">
+                + Add title
+            </button>
+        </section>
+
+        <section class="library-content">
+
+            <div class="library-toolbar">
+                <div class="collection-tabs">
+                    <button class="selected" type="button">All</button>
+                    <button type="button">Movies</button>
+                    <button type="button">TV Shows</button>
+                </div>
+
+                <div class="library-count">
+                    0 titles
+                </div>
+            </div>
+
+            <div class="empty-state">
+                <div class="empty-icon">▤</div>
+
+                <h2>Your collection starts here.</h2>
+
+                <p>
+                    Add movies and TV shows to start building
+                    your personal library.
+                </p>
+
+                <button class="add-button" type="button">
+                    + Add your first title
+                </button>
+            </div>
+
+        </section>
+
+        <section class="music-section" id="music">
+            <p>Music collection — coming later.</p>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>collection. &copy; 2026</p>
+    </footer>
+
 </body>
 </html>
