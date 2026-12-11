@@ -525,15 +525,15 @@ input:focus {
     height: 7px;
     margin-top: 20px;
     overflow: hidden;
-    accent-color: #2cff05;
+    accent-color: #ff9f0a;
     appearance: none;
     background: #454545;
     border: 0;
     border-radius: 999px;
 }
 .movie-progress::-webkit-progress-bar { background: #454545; border-radius: 999px; }
-.movie-progress::-webkit-progress-value { background: #2cff05; border-radius: 999px; }
-.movie-progress::-moz-progress-bar { background: #2cff05; border-radius: 999px; }
+.movie-progress::-webkit-progress-value { background: #ff9f0a; border-radius: 999px; }
+.movie-progress::-moz-progress-bar { background: #ff9f0a; border-radius: 999px; }
 .season-list { margin-top: 26px; }
 .season-list h3 { margin-bottom: 12px; }
 .season-list details { border-top: 1px solid #333; }
@@ -633,6 +633,18 @@ footer {
     .detail-copy h2 { font-size: 21px; }
     .header-tools { gap: 10px; }
     .theme-toggle { padding: 7px 9px; }
+    .header-tools .add-movie-button,
+    .header-tools .theme-toggle {
+        display: inline-grid;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        place-items: center;
+        border-radius: 50%;
+        font-size: 0;
+    }
+    .header-tools .add-movie-button::before { content: "+"; color: #101010; font-size: 25px; font-weight: 500; line-height: 1; }
+    .header-tools .theme-toggle span { margin: 0; font-size: 18px; }
 }
 
 @media (min-width: 601px) and (max-width: 850px) {
@@ -693,6 +705,9 @@ body[data-theme="dark"] .status-badge {
     color: #f5f5f5;
     background: rgb(45 45 45 / 96%);
 }
+body[data-theme="dark"] .status-badge[data-status="in_progress"] { color: #ffb24d; }
+body[data-theme="dark"] .status-badge[data-status="in_progress"]::before { background: #ff9f0a; }
+body[data-theme="dark"] .detail-copy .detail-status[data-status="in_progress"] { color: #ff9f0a; }
 .status-badge::before {
     display: inline-block;
     width: 6px;
@@ -726,6 +741,9 @@ body[data-theme="light"] .theme-toggle span,
 body[data-theme="light"] .import-drawer[open] summary { color: #347a1f; }
 body[data-theme="light"] .status-badge { color: #302c39; background: #e8f5e3; }
 body[data-theme="light"] .status-badge::before { background: #347a1f; }
+body[data-theme="light"] .status-badge[data-status="in_progress"] { color: #8a4c00; background: #fff0dc; }
+body[data-theme="light"] .status-badge[data-status="in_progress"]::before { background: #e68100; }
+body[data-theme="light"] .detail-copy .detail-status[data-status="in_progress"] { color: #b96000; }
 body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
 
 @media (prefers-reduced-motion: reduce) {

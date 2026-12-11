@@ -290,6 +290,7 @@ function renderCollection() {
         posterWrap.append(makePoster(row.poster_path, row.title, "media-poster"));
         const badge = document.createElement("span");
         badge.className = "status-badge";
+        badge.dataset.status = row.watch_status;
         badge.textContent = statusLabel(row.watch_status);
         posterWrap.append(badge);
 
@@ -341,6 +342,7 @@ async function openMediaDetails(row) {
     meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
     const state = document.createElement("p");
     state.className = "detail-status";
+    state.dataset.status = row.watch_status;
     state.textContent = statusLabel(row.watch_status);
     copy.append(title, meta, state);
     if (row.media_type === "movie" && row.watch_status === "in_progress" && row.progress_duration > 0) {
