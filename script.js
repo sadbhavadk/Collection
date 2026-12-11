@@ -55,8 +55,8 @@ function applyTheme(theme) {
     document.body.dataset.theme = selectedTheme;
     const light = selectedTheme === "light";
     themeToggle.innerHTML = light
-        ? '<span aria-hidden="true">☾</span> Dark'
-        : '<span aria-hidden="true">☼</span> Light';
+        ? '<span aria-hidden="true">☾</span><span class="header-icon-label">Dark</span>'
+        : '<span aria-hidden="true">☼</span><span class="header-icon-label">Light</span>';
     themeToggle.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} theme`);
     themeToggle.setAttribute("aria-pressed", String(light));
     localStorage.setItem("collection-theme", selectedTheme);
@@ -664,10 +664,7 @@ addMovieForm.addEventListener("submit", async event => {
     }
 
     const durationSeconds = durationMinutes === null ? null : durationMinutes * 60;
-    let watchStatus = watchedSeconds > 0 ? "in_progress" : "to_watch";
-    if (durationMinutes !== null && watchedSeconds >= durationSeconds) {
-        watchStatus = "watched";
-    }
+    const watchStatus = document.getElementById("movie-status-input").value;
 
     const submitButton = addMovieForm.querySelector("button[type=submit]");
     submitButton.disabled = true;

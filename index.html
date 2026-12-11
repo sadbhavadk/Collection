@@ -12,11 +12,11 @@
     <header class="header">
         <a href="#" class="logo">collection<span>.</span></a>
         <div class="header-tools">
-            <button id="add-movie-button" class="primary-button add-movie-button" type="button" aria-label="Add movie" title="Add movie" hidden>+ Add movie</button>
-            <button id="logout-button" class="secondary-button" type="button" hidden>Log out</button>
+            <button id="add-movie-button" class="primary-button add-movie-button" type="button" aria-label="Add movie" title="Add movie" hidden><span aria-hidden="true">+</span><span class="header-icon-label">Add movie</span></button>
             <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
-                <span aria-hidden="true">☼</span> Light
+                <span aria-hidden="true">☼</span><span class="header-icon-label">Light</span>
             </button>
+            <button id="logout-button" class="secondary-button" type="button" hidden>Log out</button>
         </div>
     </header>
 
@@ -144,7 +144,12 @@
                     <input id="movie-year-input" name="year" type="hidden">
                     <input id="movie-poster-input" name="poster" type="hidden">
                     <input id="movie-duration-input" name="duration" type="hidden">
-                    <input id="movie-status-input" name="status" type="hidden" value="to_watch">
+                    <label for="movie-status-input">Status</label>
+                    <select id="movie-status-input" name="status">
+                        <option value="to_watch">To watch</option>
+                        <option value="in_progress">In progress</option>
+                        <option value="watched">Watched</option>
+                    </select>
 
                     <p id="add-movie-message" class="message" aria-live="polite"></p>
                     <button class="primary-button" type="submit">Save movie</button>

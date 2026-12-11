@@ -44,7 +44,8 @@ body::before {
     font-size: 12px;
     font-weight: 600;
 }
-.theme-toggle span { margin-right: 5px; color: #c3a9ff; }
+.theme-toggle > span:first-child { margin-right: 5px; color: #c3a9ff; }
+.header-icon-label { font-size: inherit; }
 
 .logo {
     color: white;
@@ -349,6 +350,9 @@ input:focus {
 }
 
 .media-item {
+    display: block;
+    align-self: start;
+    width: 100%;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -420,6 +424,7 @@ input:focus {
 }
 .media-card-progress { margin-top: 8px; }
 .media-card-progress-times { display: flex; justify-content: space-between; gap: 8px; color: #999; font-size: 10px; }
+.media-card-progress-times span { min-width: 0; white-space: nowrap; }
 .movie-progress.media-card-progress-bar { width: 100%; height: 5px; margin-top: 4px; }
 
 .collection-empty {
@@ -626,6 +631,7 @@ footer {
     .collection-controls { grid-template-columns: 1fr 1fr; }
     .search-field { grid-column: 1 / -1; }
     .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+    .media-card-progress-times { gap: 4px; font-size: 9px; }
     .media-dialog { padding: 22px; }
     .movie-form-grid { grid-template-columns: 1fr; gap: 0; }
     .detail-heading { gap: 14px; }
@@ -643,8 +649,19 @@ footer {
         border-radius: 50%;
         font-size: 0;
     }
-    .header-tools .add-movie-button::before { content: "+"; color: #101010; font-size: 25px; font-weight: 500; line-height: 1; }
-    .header-tools .theme-toggle span { margin: 0; font-size: 18px; }
+    .header-tools .add-movie-button::before { content: none; }
+    .header-tools .header-icon-label { display: none; }
+    .header-tools .add-movie-button > span:first-child,
+    .header-tools .theme-toggle > span:first-child {
+        display: grid;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        place-items: center;
+        font-size: 22px;
+        line-height: 1;
+    }
+    .header-tools .theme-toggle > span:first-child { font-size: 18px; }
 }
 
 @media (min-width: 601px) and (max-width: 850px) {
