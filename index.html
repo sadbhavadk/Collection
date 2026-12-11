@@ -134,8 +134,8 @@
                 <form id="add-movie-form" class="movie-form">
                     <label for="movie-title-input">Title</label>
                     <input id="movie-title-input" name="title" type="text" maxlength="200" required placeholder="Movie title">
-                    <label for="movie-watched-input">Watched up to (minutes)</label>
-                    <input id="movie-watched-input" name="watched" type="number" min="0" step="1" value="0" required>
+                    <label for="movie-watched-input">Watched up to (MM:SS)</label>
+                    <input id="movie-watched-input" name="watched" type="text" inputmode="numeric" pattern="[0-9]{1,4}:[0-5][0-9]" placeholder="00:00" value="00:00" required>
                     <div class="metadata-search-row">
                         <button id="movie-search-button" class="secondary-button" type="button">Search movie details online</button>
                         <span class="small-note">Poster, release year and runtime are filled from the result you choose.</span>

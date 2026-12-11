@@ -514,6 +514,11 @@ input:focus {
 .detail-copy h2 { margin: 6px 0 8px; font-size: 26px; }
 .detail-copy p { color: #aaa; line-height: 1.6; }
 .detail-copy .detail-status { color: #c4afff; }
+.edit-watch-time-form { max-width: 260px; margin-top: 14px; gap: 6px; }
+.edit-watch-time-form label { color: #bbb; font-size: 12px; }
+.edit-watch-time-form input { margin: 0; padding: 9px 10px; }
+.edit-watch-time-form .secondary-button { align-self: flex-start; padding: 9px 12px; }
+.edit-watch-time-form .message { margin: 0; }
 .movie-progress {
     display: block;
     width: min(100%, 360px);
@@ -572,6 +577,7 @@ body[data-theme="light"] .auth-tabs button { color: #716c7a; }
 body[data-theme="light"] .auth-tabs button.selected { color: #282532; }
 body[data-theme="light"] form label { color: #625d6c; }
 body[data-theme="light"] .detail-copy p,
+body[data-theme="light"] .edit-watch-time-form label,
 body[data-theme="light"] .episode-list li { color: #625d6c; }
 body[data-theme="light"] .movie-form > label,
 body[data-theme="light"] .movie-form-grid label,

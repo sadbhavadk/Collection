@@ -191,6 +191,18 @@ function formatWatchTime(seconds) {
     return remainingMinutes ? `${hours} hr ${remainingMinutes} min` : `${hours} hr`;
 }
 
+function formatClock(seconds) {
+    const totalSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
+    const minutes = Math.floor(totalSeconds / 60);
+    const remainingSeconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function parseClock(value) {
+    const match = String(value || "").trim().match(/^(\d{1,4}):([0-5]\d)$/);
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
 function mediaIdentity(row) {
     const title = String(row.title || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
     return `${row.media_type}|${row.release_year ?? "?"}|${title}`;
@@ -287,21 +299,21 @@ function renderCollection() {
         meta.className = "media-meta";
         meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
         button.append(posterWrap, title, meta);
-        if (row.media_type === "movie" && row.progress_duration > 0) {
+        if (row.media_type === "movie" && row.watch_status === "in_progress" && row.progress_duration > 0) {
             const cardProgress = document.createElement("div");
             cardProgress.className = "media-card-progress";
             const times = document.createElement("div");
             times.className = "media-card-progress-times";
             const watchedTime = document.createElement("span");
-            watchedTime.textContent = `${formatWatchTime(row.progress_watched)} watched`;
+            watchedTime.textContent = `${formatClock(row.progress_watched)} watched`;
             const totalTime = document.createElement("span");
-            totalTime.textContent = `${formatWatchTime(row.progress_duration)} total`;
+            totalTime.textContent = `${formatClock(row.progress_duration)} total`;
             times.append(watchedTime, totalTime);
             const progress = document.createElement("progress");
             progress.className = "movie-progress media-card-progress-bar";
             progress.max = row.progress_duration;
             progress.value = Math.min(row.progress_duration, Math.max(0, row.progress_watched || 0));
-            progress.setAttribute("aria-label", `Watched ${formatWatchTime(row.progress_watched)} of ${formatWatchTime(row.progress_duration)}`);
+            progress.setAttribute("aria-label", `Watched ${formatClock(row.progress_watched)} of ${formatClock(row.progress_duration)}`);
             cardProgress.append(times, progress);
             button.append(cardProgress);
         }
@@ -331,7 +343,7 @@ async function openMediaDetails(row) {
     state.className = "detail-status";
     state.textContent = statusLabel(row.watch_status);
     copy.append(title, meta, state);
-    if (row.media_type === "movie" && row.progress_duration > 0) {
+    if (row.media_type === "movie" && row.watch_status === "in_progress" && row.progress_duration > 0) {
         const progress = document.createElement("progress");
         progress.className = "movie-progress";
         progress.max = row.progress_duration;
@@ -343,6 +355,64 @@ async function openMediaDetails(row) {
         watchedTo.className = "detail-progress-time";
         watchedTo.textContent = `Watched up to ${formatWatchTime(row.progress_watched)}`;
         copy.append(watchedTo);
+    }
+    if (row.media_type === "movie") {
+        const editForm = document.createElement("form");
+        editForm.className = "edit-watch-time-form";
+        const editLabel = document.createElement("label");
+        editLabel.textContent = "Watched up to (MM:SS)";
+        const editInput = document.createElement("input");
+        editInput.type = "text";
+        editInput.inputMode = "numeric";
+        editInput.pattern = "[0-9]{1,4}:[0-5][0-9]";
+        editInput.placeholder = "00:00";
+        editInput.value = formatClock(row.progress_watched);
+        editInput.required = true;
+        const editButton = document.createElement("button");
+        editButton.type = "submit";
+        editButton.className = "secondary-button";
+        editButton.textContent = "Update time";
+        const editMessage = document.createElement("p");
+        editMessage.className = "message";
+        editMessage.setAttribute("aria-live", "polite");
+        editLabel.append(editInput);
+        editForm.append(editLabel, editButton, editMessage);
+        editForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            editMessage.textContent = "";
+            const seconds = parseClock(editInput.value);
+            if (seconds === null) {
+                editMessage.textContent = "Enter time as minutes:seconds, for example 12:45.";
+                return;
+            }
+            if (row.progress_duration > 0 && seconds > row.progress_duration) {
+                editMessage.textContent = `Watch time cannot exceed ${formatClock(row.progress_duration)}.`;
+                return;
+            }
+            editButton.disabled = true;
+            try {
+                let status = seconds === 0 ? "to_watch" : "in_progress";
+                if (row.progress_duration > 0 && seconds >= row.progress_duration) status = "watched";
+                const ids = row.mediaIds || [row.id];
+                const { error } = await supabaseClient.from("media").update({
+                    progress_watched: seconds,
+                    watch_status: status
+                }).in("id", ids);
+                if (error) throw new Error(error.message);
+                const idSet = new Set(ids);
+                collectionRows = collectionRows.map(item => idSet.has(item.id)
+                    ? { ...item, progress_watched: seconds, watch_status: status }
+                    : item);
+                row.progress_watched = seconds;
+                row.watch_status = status;
+                renderCollection();
+                await openMediaDetails(row);
+            } catch (error) {
+                editMessage.textContent = `Could not update watch time: ${error.message}`;
+                editButton.disabled = false;
+            }
+        });
+        copy.append(editForm);
     }
     heading.append(poster, copy);
     mediaDetails.append(heading);
@@ -579,11 +649,11 @@ addMovieForm.addEventListener("submit", async event => {
     const watchedValue = document.getElementById("movie-watched-input").value;
     const durationValue = document.getElementById("movie-duration-input").value;
     const durationMinutes = durationValue === "" ? null : Number(durationValue);
-    const watchedMinutes = watchedValue === "" ? 0 : Number(watchedValue);
+    const watchedSeconds = parseClock(watchedValue);
     if ((durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes < 1)) ||
-        !Number.isFinite(watchedMinutes) || !Number.isInteger(watchedMinutes) || watchedMinutes < 0 ||
-        (durationMinutes !== null && watchedMinutes > durationMinutes)) {
-        addMovieMessage.textContent = "Enter a valid watch time that does not exceed the movie length.";
+        watchedSeconds === null ||
+        (durationMinutes !== null && watchedSeconds > durationMinutes * 60)) {
+        addMovieMessage.textContent = "Enter watch time as minutes:seconds (for example 12:45), within the movie length.";
         return;
     }
     if (releaseYear !== null && (!Number.isInteger(releaseYear) || releaseYear < 1800 || releaseYear > 3000)) {
@@ -592,14 +662,9 @@ addMovieForm.addEventListener("submit", async event => {
     }
 
     const durationSeconds = durationMinutes === null ? null : durationMinutes * 60;
-    let watchedSeconds = watchedMinutes * 60;
-    let watchStatus = watchedMinutes > 0 ? "in_progress" : "to_watch";
-    if (durationMinutes !== null && watchedMinutes === durationMinutes) {
+    let watchStatus = watchedSeconds > 0 ? "in_progress" : "to_watch";
+    if (durationMinutes !== null && watchedSeconds >= durationSeconds) {
         watchStatus = "watched";
-    } else if (watchedMinutes > 0) {
-        watchStatus = "in_progress";
-    } else if (watchStatus === "watched" && durationSeconds !== null) {
-        watchedSeconds = durationSeconds;
     }
 
     const submitButton = addMovieForm.querySelector("button[type=submit]");
