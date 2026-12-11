@@ -27,8 +27,21 @@ const importButton = document.getElementById("import-button");
 const selectedFileName = document.getElementById("selected-file-name");
 const importPreview = document.getElementById("import-preview");
 const importMessage = document.getElementById("import-message");
+const mediaGrid = document.getElementById("media-grid");
+const collectionMessage = document.getElementById("collection-message");
+const collectionCount = document.getElementById("collection-count");
+const collectionSearch = document.getElementById("collection-search");
+const typeFilter = document.getElementById("type-filter");
+const statusFilter = document.getElementById("status-filter");
+const collectionEmpty = document.getElementById("collection-empty");
+const mediaDialog = document.getElementById("media-dialog");
+const mediaDetails = document.getElementById("media-details");
+const dialogClose = document.getElementById("dialog-close");
 
 let selectedImportData = null;
+let selectedImportPlan = null;
+let collectionRows = [];
+let loadedUserId = null;
 
 // Switch between login and signup
 loginTab.addEventListener("click", () => {
@@ -126,21 +139,244 @@ function updateScreen(session) {
 // Check existing login and listen for authentication changes
 supabaseClient.auth.onAuthStateChange((event, session) => {
     updateScreen(session);
+    // Defer network work until the auth callback has released its internal lock.
+    window.setTimeout(() => {
+        if (session) loadCollection(session.user.id);
+        else {
+            loadedUserId = null;
+            collectionRows = [];
+            renderCollection();
+        }
+    }, 0);
+});
+
+function imageUrl(path, size = "w342") {
+    if (!path) return "";
+    if (/^https?:\/\//i.test(path)) return path;
+    return `https://image.tmdb.org/t/p/${size}/${String(path).replace(/^\/+/, "")}`;
+}
+
+function statusLabel(status) {
+    return ({ watched: "Watched", in_progress: "In progress", to_watch: "To watch" })[status] || "To watch";
+}
+
+function mediaIdentity(row) {
+    const title = String(row.title || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    return `${row.media_type}|${row.release_year ?? "?"}|${title}`;
+}
+
+function makePoster(path, title, className) {
+    const url = imageUrl(path);
+    if (!url) {
+        const fallback = document.createElement("div");
+        fallback.className = "poster-fallback";
+        fallback.textContent = title;
+        return fallback;
+    }
+    const img = document.createElement("img");
+    img.className = className;
+    img.src = url;
+    img.alt = `${title} poster`;
+    img.loading = "lazy";
+    img.onerror = () => {
+        const fallback = document.createElement("div");
+        fallback.className = "poster-fallback";
+        fallback.textContent = title;
+        img.replaceWith(fallback);
+    };
+    return img;
+}
+
+async function loadCollection(userId) {
+    if (loadedUserId === userId) return;
+    loadedUserId = userId;
+    collectionMessage.textContent = "Loading your collection…";
+    collectionMessage.hidden = false;
+    const { data, error } = await supabaseClient
+        .from("media")
+        .select("id,title,media_type,release_year,poster_path,backdrop_path,watch_status,progress_duration,progress_watched,source_id")
+        .order("title", { ascending: true });
+    if (error) {
+        loadedUserId = null;
+        collectionMessage.textContent = `Could not load your collection: ${error.message}`;
+        return;
+    }
+    collectionRows = data || [];
+    collectionMessage.hidden = true;
+    renderCollection();
+}
+
+function renderCollection() {
+    const query = collectionSearch.value.trim().toLocaleLowerCase();
+    const type = typeFilter.value;
+    const status = statusFilter.value;
+    const uniqueRows = new Map();
+    for (const row of collectionRows) {
+        const key = mediaIdentity(row);
+        const group = uniqueRows.get(key);
+        if (group) {
+            group.mediaIds.push(row.id);
+            if (!group.poster_path && row.poster_path) group.poster_path = row.poster_path;
+            if (row.watch_status === "watched" || (row.watch_status === "in_progress" && group.watch_status === "to_watch")) {
+                group.watch_status = row.watch_status;
+            }
+        } else {
+            uniqueRows.set(key, { ...row, mediaIds: [row.id] });
+        }
+    }
+    const rows = [...uniqueRows.values()].filter(row =>
+        (!query || row.title.toLocaleLowerCase().includes(query)) &&
+        (type === "all" || row.media_type === type) &&
+        (status === "all" || row.watch_status === status)
+    );
+    mediaGrid.replaceChildren();
+    collectionCount.textContent = `${rows.length} of ${uniqueRows.size} titles`;
+    collectionEmpty.hidden = rows.length !== 0;
+    collectionEmpty.querySelector("h3").textContent = collectionRows.length
+        ? "No matching titles" : "Your collection is empty";
+    collectionEmpty.querySelector("p").textContent = collectionRows.length
+        ? "Try changing the search or filters." : "Import a backup to add movies and shows.";
+
+    for (const row of rows) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "media-item";
+        button.setAttribute("aria-label", `View ${row.title} details`);
+
+        const posterWrap = document.createElement("div");
+        posterWrap.className = "media-poster-wrap";
+        posterWrap.append(makePoster(row.poster_path, row.title, "media-poster"));
+        const badge = document.createElement("span");
+        badge.className = "status-badge";
+        badge.textContent = statusLabel(row.watch_status);
+        posterWrap.append(badge);
+
+        const title = document.createElement("h3");
+        title.textContent = row.title;
+        const meta = document.createElement("p");
+        meta.className = "media-meta";
+        meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
+        button.append(posterWrap, title, meta);
+        button.addEventListener("click", () => openMediaDetails(row));
+        mediaGrid.append(button);
+    }
+}
+
+async function openMediaDetails(row) {
+    mediaDetails.replaceChildren();
+    const heading = document.createElement("div");
+    heading.className = "detail-heading";
+    const poster = makePoster(row.poster_path, row.title, "detail-poster");
+    if (poster.tagName === "DIV") {
+        poster.style.width = "145px";
+        poster.style.height = "218px";
+        poster.style.flex = "0 0 auto";
+    }
+    const copy = document.createElement("div");
+    copy.className = "detail-copy";
+    const title = document.createElement("h2");
+    title.id = "dialog-title";
+    title.textContent = row.title;
+    const meta = document.createElement("p");
+    meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
+    const state = document.createElement("p");
+    state.className = "detail-status";
+    state.textContent = statusLabel(row.watch_status);
+    copy.append(title, meta, state);
+    if (row.media_type === "movie" && row.progress_duration > 0) {
+        const progress = document.createElement("p");
+        const percent = Math.min(100, Math.round((row.progress_watched || 0) / row.progress_duration * 100));
+        progress.textContent = `Watched ${percent}%`;
+        copy.append(progress);
+    }
+    heading.append(poster, copy);
+    mediaDetails.append(heading);
+
+    if (row.media_type === "tv") {
+        const seasonSection = document.createElement("section");
+        seasonSection.className = "season-list";
+        const seasonHeading = document.createElement("h3");
+        seasonHeading.textContent = "Seasons and episodes";
+        seasonSection.append(seasonHeading);
+        const [seasonResult, episodeResult] = await Promise.all([
+            supabaseClient.from("seasons").select("id,season_number,title").in("media_id", row.mediaIds || [row.id]).order("season_number"),
+            supabaseClient.from("episodes").select("season_number,episode_number,title,watched,progress_duration,progress_watched").in("media_id", row.mediaIds || [row.id]).order("season_number").order("episode_number")
+        ]);
+        if (seasonResult.error || episodeResult.error) {
+            const error = document.createElement("p");
+            error.textContent = `Could not load episode details: ${(seasonResult.error || episodeResult.error).message}`;
+            seasonSection.append(error);
+        } else {
+            const episodesBySeason = new Map();
+            const seenEpisodes = new Set();
+            for (const episode of episodeResult.data || []) {
+                const episodeKey = `${episode.season_number}:${episode.episode_number}`;
+                if (seenEpisodes.has(episodeKey)) continue;
+                seenEpisodes.add(episodeKey);
+                if (!episodesBySeason.has(episode.season_number)) episodesBySeason.set(episode.season_number, []);
+                episodesBySeason.get(episode.season_number).push(episode);
+            }
+            const uniqueSeasons = new Map();
+            for (const season of seasonResult.data || []) uniqueSeasons.set(season.season_number, season);
+            for (const season of [...uniqueSeasons.values()].sort((a, b) => a.season_number - b.season_number)) {
+                const details = document.createElement("details");
+                const summary = document.createElement("summary");
+                const episodes = episodesBySeason.get(season.season_number) || [];
+                summary.textContent = `${season.title || `Season ${season.season_number}`} · ${episodes.length} episodes`;
+                const list = document.createElement("ul");
+                list.className = "episode-list";
+                for (const episode of episodes) {
+                    const item = document.createElement("li");
+                    const episodeTitle = document.createElement("span");
+                    episodeTitle.textContent = `${episode.episode_number}. ${episode.title || "Untitled episode"}`;
+                    const episodeStatus = document.createElement("span");
+                    episodeStatus.className = "episode-state";
+                    const complete = episode.watched || (episode.progress_duration > 0 && episode.progress_watched >= episode.progress_duration);
+                    const partial = episode.progress_watched > 0 && !complete;
+                    episodeStatus.textContent = complete ? "Watched" : partial ? "In progress" : "To watch";
+                    item.append(episodeTitle, episodeStatus);
+                    list.append(item);
+                }
+                details.append(summary, list);
+                seasonSection.append(details);
+            }
+        }
+        mediaDetails.append(seasonSection);
+    }
+    if (!mediaDialog.open) mediaDialog.showModal();
+}
+
+collectionSearch.addEventListener("input", renderCollection);
+typeFilter.addEventListener("change", renderCollection);
+statusFilter.addEventListener("change", renderCollection);
+dialogClose.addEventListener("click", () => mediaDialog.close());
+mediaDialog.addEventListener("click", event => {
+    if (event.target === mediaDialog) mediaDialog.close();
 });
 
 // ------------------------------
 // Cinejoy import
 // ------------------------------
 
-function getProgress(record) {
-    const progress = record?.progress || {};
+// Provider exports are converted into one Collection-shaped import plan.
+// A future provider can add its own parser and map into this same shape.
+function getProgress(record, label) {
+    const source = record?.progress;
+    if (source == null) return { duration: null, watched: 0 };
+    if (typeof source !== "object" || Array.isArray(source)) {
+        throw new Error(`${label}: progress must be an object.`);
+    }
 
-    const duration = Number(progress.duration) || 0;
-    const watched = Number(progress.watched) || 0;
-
+    const duration = source.duration == null ? null : Number(source.duration);
+    const watched = source.watched == null ? 0 : Number(source.watched);
+    if ((duration !== null && (!Number.isFinite(duration) || duration < 0)) ||
+        !Number.isFinite(watched) || watched < 0 ||
+        (duration !== null && watched > duration)) {
+        throw new Error(`${label}: progress values are invalid.`);
+    }
     return {
-        duration: Number.isFinite(duration) && duration > 0 ? duration : null,
-        watched: Number.isFinite(watched) && watched > 0 ? watched : 0
+        duration: duration > 0 ? duration : null,
+        watched
     };
 }
 
@@ -163,45 +399,85 @@ function getMovieStatus(progress) {
 
 function getShowStatus(show) {
     const episodes = Object.values(show.episodes || {});
-
-    if (episodes.length === 0) {
-        return "to_watch";
-    }
-
-    const progressList = episodes.map(getProgress);
-    const allComplete = progressList.every(isFullyWatched);
-    const anyProgress = progressList.some(progress => progress.watched > 0);
-
-    if (allComplete) {
-        return "watched";
-    }
-
-    if (anyProgress) {
-        return "in_progress";
-    }
-
-    return "to_watch";
+    const progressList = episodes.map((episode, index) =>
+        getProgress(episode, `Episode ${index + 1}`));
+    // Cinejoy does not declare whether its episode list is complete. Never
+    // infer that an entire series is watched from that list alone.
+    return progressList.some(progress => progress.watched > 0)
+        ? "in_progress" : "to_watch";
 }
 
-function countImportItems(data) {
-    const records = Object.entries(data.watchProgress);
-
-    let movies = 0;
-    let shows = 0;
-    let seasons = 0;
-    let episodes = 0;
-
-    for (const [, item] of records) {
-        if (item.type === "movie") {
-            movies++;
-        } else if (item.type === "show") {
-            shows++;
-            seasons += Object.keys(item.seasons || {}).length;
-            episodes += Object.keys(item.episodes || {}).length;
-        }
+function normalizeCinejoyExport(data) {
+    if (!data || data.format !== "cinejoy.export" || data.version !== 1 ||
+        !data.watchProgress || typeof data.watchProgress !== "object" ||
+        Array.isArray(data.watchProgress)) {
+        throw new Error("This doesn't look like a supported Cinejoy export.");
     }
 
-    return { movies, shows, seasons, episodes };
+    const plan = { media: [], seasons: [], episodes: [], counts: { movies: 0, shows: 0, seasons: 0, episodes: 0 } };
+    for (const [sourceId, item] of Object.entries(data.watchProgress)) {
+        if (!item || (item.type !== "movie" && item.type !== "show")) continue;
+        if (!String(sourceId).trim() || typeof item.title !== "string" || !item.title.trim()) {
+            throw new Error(`A ${item.type} is missing its source ID or title.`);
+        }
+        const isMovie = item.type === "movie";
+        const progress = getProgress(item, item.title);
+        const year = item.year == null ? null : Number(item.year);
+        if (year !== null && (!Number.isInteger(year) || year < 1800 || year > 3000)) {
+            throw new Error(`${item.title}: release year is invalid.`);
+        }
+        plan.media.push({
+            source_id: `cinejoy:${sourceId}`,
+            title: item.title.trim(), media_type: isMovie ? "movie" : "tv",
+            release_year: year, poster_path: item.poster || null, backdrop_path: item.backdrop || null,
+            progress_duration: isMovie ? progress.duration : null,
+            progress_watched: isMovie ? progress.watched : null,
+            watch_status: isMovie ? getMovieStatus(progress) : getShowStatus(item)
+        });
+        plan.counts[isMovie ? "movies" : "shows"]++;
+        if (isMovie) continue;
+
+        const seasons = item.seasons || {};
+        const episodes = item.episodes || {};
+        if (typeof seasons !== "object" || Array.isArray(seasons) ||
+            typeof episodes !== "object" || Array.isArray(episodes)) {
+            throw new Error(`${item.title}: seasons or episodes are malformed.`);
+        }
+        const seasonById = new Map();
+        const seasonNumbers = new Set();
+        for (const [seasonKey, season] of Object.entries(seasons)) {
+            const id = String(season?.id ?? seasonKey);
+            const number = Number(season?.number);
+            if (!Number.isInteger(number) || number < 0 || seasonById.has(id) || seasonNumbers.has(number)) {
+                throw new Error(`${item.title}: season "${seasonKey}" has a missing or duplicate ID/number.`);
+            }
+            seasonById.set(id, number);
+            seasonNumbers.add(number);
+            plan.seasons.push({ source_id: `cinejoy:${sourceId}`, season_number: number, title: season.title || `Season ${number}` });
+            plan.counts.seasons++;
+        }
+        const episodeKeys = new Set();
+        for (const [episodeKey, episode] of Object.entries(episodes)) {
+            const seasonNumber = seasonById.get(String(episode?.seasonId ?? ""));
+            const episodeNumber = Number(episode?.number);
+            if (seasonNumber === undefined || !Number.isInteger(episodeNumber) || episodeNumber < 0) {
+                throw new Error(`${item.title}: episode "${episodeKey}" does not map to a valid season and episode number.`);
+            }
+            const key = `${seasonNumber}:${episodeNumber}`;
+            if (episodeKeys.has(key)) throw new Error(`${item.title}: duplicate episode ${key}.`);
+            episodeKeys.add(key);
+            const episodeProgress = getProgress(episode, `${item.title}, S${seasonNumber}E${episodeNumber}`);
+            plan.episodes.push({
+                source_id: `cinejoy:${sourceId}`, season_number: seasonNumber,
+                episode_number: episodeNumber, title: episode.title || null,
+                watched: isFullyWatched(episodeProgress), tmdb_episode_id: episode.tmdbId ? String(episode.tmdbId) : null,
+                progress_duration: episodeProgress.duration, progress_watched: episodeProgress.watched
+            });
+            plan.counts.episodes++;
+        }
+    }
+    if (!plan.counts.movies && !plan.counts.shows) throw new Error("No movies or TV shows were found in this file.");
+    return plan;
 }
 
 function setImportMessage(message, isError = false) {
@@ -216,6 +492,7 @@ chooseFileButton.addEventListener("click", () => {
 // Read and validate the selected JSON file
 cinejoyFileInput.addEventListener("change", async () => {
     selectedImportData = null;
+    selectedImportPlan = null;
     importButton.disabled = true;
     importPreview.hidden = true;
     importMessage.textContent = "";
@@ -233,21 +510,11 @@ cinejoyFileInput.addEventListener("change", async () => {
         const fileText = await file.text();
         const parsedData = JSON.parse(fileText);
 
-        if (
-            parsedData.format !== "cinejoy.export" ||
-            !parsedData.watchProgress ||
-            typeof parsedData.watchProgress !== "object"
-        ) {
-            throw new Error("This doesn't look like a valid Cinejoy export.");
-        }
-
-        const counts = countImportItems(parsedData);
-
-        if (counts.movies + counts.shows === 0) {
-            throw new Error("No movies or TV shows were found in this file.");
-        }
+        const plan = normalizeCinejoyExport(parsedData);
+        const counts = plan.counts;
 
         selectedImportData = parsedData;
+        selectedImportPlan = plan;
 
         document.getElementById("preview-movies").textContent = counts.movies;
         document.getElementById("preview-shows").textContent = counts.shows;
@@ -257,9 +524,7 @@ cinejoyFileInput.addEventListener("change", async () => {
         importPreview.hidden = false;
         importButton.disabled = false;
 
-        setImportMessage(
-            "File checked successfully. Your library is ready to import."
-        );
+        setImportMessage("All records validated. The preview counts match the records that will be imported.");
 
     } catch (error) {
         selectedImportData = null;
@@ -308,7 +573,7 @@ async function upsertInBatches(
     }
 }
 
-// Retrieve database IDs for the imported movies and shows
+// Retrieve database IDs for imported records (provider-prefixed source IDs).
 async function getMediaIdMap(sourceIds) {
     const idMap = new Map();
     const batches = splitIntoBatches(sourceIds, 100);
@@ -333,126 +598,9 @@ async function getMediaIdMap(sourceIds) {
     return idMap;
 }
 
-// Convert Cinejoy movies and shows into database records
-function makeMediaRows(watchProgress, userId) {
-    const rows = [];
-
-    for (const [sourceId, item] of Object.entries(watchProgress)) {
-        if (item.type !== "movie" && item.type !== "show") {
-            continue;
-        }
-
-        const isMovie = item.type === "movie";
-        const progress = getProgress(item);
-
-        rows.push({
-            user_id: userId,
-            source_id: String(sourceId),
-            title: item.title || "Untitled",
-            media_type: isMovie ? "movie" : "tv",
-            release_year: item.year ? Number(item.year) : null,
-            poster_path: item.poster || null,
-            backdrop_path: item.backdrop || null,
-            progress_duration: isMovie ? progress.duration : null,
-            progress_watched: isMovie ? progress.watched : null,
-            watch_status: isMovie
-                ? getMovieStatus(progress)
-                : getShowStatus(item)
-        });
-    }
-
-    return rows;
-}
-
-// Convert Cinejoy seasons and episodes into database records
-function makeSeasonAndEpisodeRows(watchProgress, mediaIdMap) {
-    const seasonRows = [];
-    const episodeRows = [];
-
-    for (const [sourceId, show] of Object.entries(watchProgress)) {
-        if (show.type !== "show") {
-            continue;
-        }
-
-        const mediaId = mediaIdMap.get(String(sourceId));
-
-        if (!mediaId) {
-            throw new Error(
-                `Could not find the database record for "${show.title}".`
-            );
-        }
-
-        const seasons = show.seasons || {};
-        const seasonNumberById = new Map();
-
-        // Prepare seasons
-        for (const [seasonKey, season] of Object.entries(seasons)) {
-            const seasonNumber = Number(season.number);
-
-            if (!Number.isInteger(seasonNumber)) {
-                continue;
-            }
-
-            seasonNumberById.set(
-                String(season.id || seasonKey),
-                seasonNumber
-            );
-
-            seasonRows.push({
-                media_id: mediaId,
-                season_number: seasonNumber,
-                title: season.title || `Season ${seasonNumber}`
-            });
-        }
-
-        // Prepare episodes
-        for (const [episodeKey, episode] of Object.entries(show.episodes || {})) {
-            const seasonId = String(episode.seasonId || "");
-            let seasonNumber = seasonNumberById.get(seasonId);
-
-            // Fallback for season IDs formatted like s2.
-            if (!Number.isInteger(seasonNumber)) {
-                const match =
-                    seasonId.match(/^s(\d+)$/i) ||
-                    String(episodeKey).match(/^s(\d+)e/i);
-
-                if (match) {
-                    seasonNumber = Number(match[1]);
-                }
-            }
-
-            const episodeNumber = Number(episode.number);
-
-            if (
-                !Number.isInteger(seasonNumber) ||
-                !Number.isInteger(episodeNumber)
-            ) {
-                continue;
-            }
-
-            const progress = getProgress(episode);
-
-            episodeRows.push({
-                media_id: mediaId,
-                season_number: seasonNumber,
-                episode_number: episodeNumber,
-                title: episode.title || null,
-                watched: isFullyWatched(progress),
-                tmdb_episode_id: episode.tmdbId
-                    ? String(episode.tmdbId)
-                    : null,
-                progress_duration: progress.duration,
-                progress_watched: progress.watched
-            });
-        }
-    }
-
-    return { seasonRows, episodeRows };
-}
-
 // Main import process
 async function importCinejoyData() {
-    if (!selectedImportData) {
+    if (!selectedImportData || !selectedImportPlan) {
         setImportMessage(
             "Choose a valid Cinejoy JSON file first.",
             true
@@ -476,36 +624,82 @@ async function importCinejoyData() {
         }
 
         const userId = userData.user.id;
-        const watchProgress = selectedImportData.watchProgress;
+        setImportMessage("Checking for titles already in your list...");
+        const { data: currentRows, error: currentError } = await supabaseClient
+            .from("media")
+            .select("id,source_id,title,media_type,release_year")
+            .order("id", { ascending: true });
+        if (currentError) throw new Error(`Could not check your existing list: ${currentError.message}`);
 
-        // Step 1: Import movies and shows
-        const mediaRows = makeMediaRows(watchProgress, userId);
+        const existingBySource = new Map();
+        const existingByIdentity = new Map();
+        for (const row of currentRows || []) {
+            if (row.source_id) existingBySource.set(String(row.source_id), row);
+            const key = mediaIdentity(row);
+            if (!existingByIdentity.has(key)) existingByIdentity.set(key, row);
+        }
 
-        await upsertInBatches(
-            "media",
-            mediaRows,
-            "user_id,source_id",
-            100,
-            "Importing movies and shows"
-        );
+        const mediaIdMap = new Map();
+        const rowsToUpsert = [];
+        const reservedIdentities = new Map();
+        let alreadyCount = 0;
+        const alreadyTypes = { movie: 0, tv: 0 };
+        for (const row of selectedImportPlan.media) {
+            const identity = mediaIdentity(row);
+            const sameSource = existingBySource.get(row.source_id);
+            const sameTitle = existingByIdentity.get(identity) || reservedIdentities.get(identity);
+            if (sameSource) {
+                mediaIdMap.set(row.source_id, sameSource.id);
+                rowsToUpsert.push({ ...row, user_id: userId });
+                alreadyCount++;
+                alreadyTypes[row.media_type]++;
+            } else if (sameTitle) {
+                if (sameTitle.id) mediaIdMap.set(row.source_id, sameTitle.id);
+                alreadyCount++;
+                alreadyTypes[row.media_type]++;
+            } else {
+                rowsToUpsert.push({ ...row, user_id: userId });
+                reservedIdentities.set(identity, { source_id: row.source_id });
+            }
+        }
 
-        // Find database IDs for every imported movie and show
-        setImportMessage(
-            "Connecting shows to their database records..."
-        );
+        // Add genuinely new titles and update records from the same provider.
+        await upsertInBatches("media", rowsToUpsert, "user_id,source_id", 100, "Saving movies and shows");
 
-        const sourceIds = mediaRows.map(row => row.source_id);
-        const mediaIdMap = await getMediaIdMap(sourceIds);
+        // Resolve IDs for new media, then map duplicate titles to their one canonical record.
+        const pendingIds = rowsToUpsert.map(row => row.source_id);
+        const pendingMap = await getMediaIdMap(pendingIds);
+        for (const row of rowsToUpsert) {
+            const id = pendingMap.get(row.source_id);
+            if (id) mediaIdMap.set(row.source_id, id);
+        }
+        for (const row of selectedImportPlan.media) {
+            if (mediaIdMap.has(row.source_id)) continue;
+            const match = reservedIdentities.get(mediaIdentity(row));
+            const id = match && pendingMap.get(match.source_id);
+            if (id) mediaIdMap.set(row.source_id, id);
+        }
 
-        if (mediaIdMap.size !== mediaRows.length) {
+        if (mediaIdMap.size !== selectedImportPlan.media.length) {
             throw new Error(
                 "Some media records could not be matched. You can safely retry the import."
             );
         }
 
         // Step 2: Import seasons and episodes
-        const { seasonRows, episodeRows } =
-            makeSeasonAndEpisodeRows(watchProgress, mediaIdMap);
+        const seasonRows = [];
+        for (const row of selectedImportPlan.seasons) {
+            const mediaId = mediaIdMap.get(row.source_id);
+            if (!mediaId) throw new Error(`Could not match show ${row.source_id}.`);
+            seasonRows.push({ media_id: mediaId, season_number: row.season_number, title: row.title });
+        }
+        const episodeRows = [];
+        for (const row of selectedImportPlan.episodes) {
+            const mediaId = mediaIdMap.get(row.source_id);
+            if (!mediaId) throw new Error(`Could not match show ${row.source_id}.`);
+            const { source_id, ...episode } = row;
+            episodeRows.push({ media_id: mediaId, ...episode });
+        }
 
         await upsertInBatches(
             "seasons",
@@ -523,12 +717,17 @@ async function importCinejoyData() {
             "Importing episodes"
         );
 
-        const counts = countImportItems(selectedImportData);
+        const addedCount = selectedImportPlan.media.length - alreadyCount;
+        const alreadyParts = [];
+        if (alreadyTypes.movie) alreadyParts.push(`${alreadyTypes.movie} movie${alreadyTypes.movie === 1 ? "" : "s"}`);
+        if (alreadyTypes.tv) alreadyParts.push(`${alreadyTypes.tv} ${alreadyTypes.tv === 1 ? "series" : "series"}`);
+        const duplicateMessage = alreadyCount
+            ? ` ${alreadyParts.join(" and ")} ${alreadyCount === 1 ? "is" : "are"} already in the list; kept as one entry.`
+            : "";
+        setImportMessage(`Import finished. Added ${addedCount} new titles.${duplicateMessage}`);
 
-        setImportMessage(
-            `Import complete! ${counts.movies} movies, ${counts.shows} TV shows, ` +
-            `${counts.seasons} seasons and ${counts.episodes} episodes are now in your account.`
-        );
+        loadedUserId = null;
+        await loadCollection(userId);
 
         importButton.textContent = "Import again";
 

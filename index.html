@@ -81,10 +81,12 @@
             <!-- Cinejoy import -->
             <section class="import-card">
                 <p class="eyebrow">BRING YOUR LIBRARY WITH YOU</p>
-                <h2>Import from Cinejoy</h2>
+                <h2>Import a library backup</h2>
                 <p class="import-description">
                     Import your Cinejoy JSON backup, including movies, shows,
-                    seasons, episodes, posters and viewing progress.
+                    seasons, episodes, posters and viewing progress. Provider
+                    IDs are saved with their source so future import formats
+                    can be added without mixing up IDs from different services.
                 </p>
 
                 <input
@@ -111,7 +113,7 @@
                 </p>
 
                 <div id="import-preview" class="import-preview" hidden>
-                    <p class="preview-heading">Ready to import</p>
+                    <p class="preview-heading">Validated and ready to import</p>
                     <div class="preview-stats">
                         <div><strong id="preview-movies">0</strong><span>Movies</span></div>
                         <div><strong id="preview-shows">0</strong><span>TV shows</span></div>
@@ -119,22 +121,59 @@
                         <div><strong id="preview-episodes">0</strong><span>Episodes</span></div>
                     </div>
                     <p class="small-note">
-                        Importing the same Cinejoy backup again will update
-                        matching records instead of creating duplicates.
+                        Reimporting the same provider backup updates matching
+                        records. Incomplete show exports are never marked fully
+                        watched automatically.
                     </p>
                 </div>
 
                 <p id="import-message" class="message" aria-live="polite"></p>
             </section>
 
-            <div class="empty-state">
-                <div class="empty-icon">▤</div>
-                <h2>Your library is taking shape.</h2>
-                <p>
-                    Your imported records will be stored securely in your
-                    account. The poster-grid view is our next step.
-                </p>
-            </div>
+            <section class="collection-section" aria-labelledby="collection-title">
+                <div class="collection-section-heading">
+                    <div>
+                        <p class="eyebrow">YOUR LIBRARY</p>
+                        <h2 id="collection-title">Browse collection</h2>
+                    </div>
+                    <p id="collection-count" class="collection-count" aria-live="polite"></p>
+                </div>
+                <div class="collection-controls">
+                    <label class="search-field">
+                        <span class="visually-hidden">Search titles</span>
+                        <input id="collection-search" type="search" placeholder="Search your collection">
+                    </label>
+                    <label class="filter-field">
+                        <span class="visually-hidden">Filter by media type</span>
+                        <select id="type-filter">
+                            <option value="all">All media</option>
+                            <option value="movie">Movies</option>
+                            <option value="tv">TV shows</option>
+                        </select>
+                    </label>
+                    <label class="filter-field">
+                        <span class="visually-hidden">Filter by watch status</span>
+                        <select id="status-filter">
+                            <option value="all">All statuses</option>
+                            <option value="watched">Watched</option>
+                            <option value="in_progress">In progress</option>
+                            <option value="to_watch">To watch</option>
+                        </select>
+                    </label>
+                </div>
+                <p id="collection-message" class="message" aria-live="polite">Loading your collection…</p>
+                <div id="media-grid" class="media-grid"></div>
+                <div id="collection-empty" class="collection-empty" hidden>
+                    <h3>No matching titles</h3>
+                    <p>Try changing the search or filters.</p>
+                </div>
+            </section>
+
+            <dialog id="media-dialog" class="media-dialog" aria-labelledby="dialog-title">
+                <button id="dialog-close" class="dialog-close" type="button" aria-label="Close details">×</button>
+                <div id="media-details"></div>
+            </dialog>
+
         </section>
 
     </main>
