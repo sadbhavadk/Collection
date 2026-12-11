@@ -1000,9 +1000,7 @@ function normalizeCinejoyExport(data) {
 
 function setImportMessage(message, isError = false) {
     importMessage.textContent = message;
-    importMessage.style.color = isError
-        ? "#ff8585"
-        : document.body.dataset.theme === "dark" ? "#2cff05" : "#6330a3";
+    importMessage.dataset.error = String(isError);
 }
 
 chooseFileButton.addEventListener("click", () => {

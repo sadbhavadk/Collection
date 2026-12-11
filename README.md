@@ -31,6 +31,12 @@ TMDb is used for online title search, filling title metadata and posters, poster
 
 Authentication and library records use Supabase. The browser contains a Supabase project URL and **publishable** key because the browser connects to Supabase directly. Supabase publishable keys are designed to be visible in client apps; they are not service credentials. Access to user data must be enforced by Row Level Security (RLS) policies in Supabase. Never put a Supabase `service_role` key or other privileged secret in browser code or this repository.
 
+The browser UI is not an access-control boundary. Enable RLS on `media`, `seasons`, and `episodes`; policies must scope media rows to `auth.uid() = user_id` and allow season/episode access only when the parent media row belongs to `auth.uid()`. Verify read, insert, update, and delete policies with two separate signed-in accounts before storing private data. The repository does not contain the database schema or policy migrations, so those rules must be checked in Supabase.
+
+The TMDb proxy returns public movie metadata and is intentionally callable without an account. It does not access the collection database. Add platform-level rate limiting for `/api/tmdb/*` if your Cloudflare plan/domain supports it, to reduce abuse of the upstream TMDb quota.
+
+Static-page browser security headers are defined in `_headers`. The TMDb Pages Function sets its own response headers because Cloudflare Pages does not apply `_headers` rules to Function-generated responses.
+
 ## Local development
 
 Serve the repository root with Cloudflare Pages Functions support, for example:

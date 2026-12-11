@@ -2,9 +2,18 @@ const TMDB_API_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 function jsonResponse(body, status = 200, cacheSeconds = 300) {
+    const cacheControl = cacheSeconds > 0
+        ? `public, max-age=${Math.min(cacheSeconds, 60)}, s-maxage=${cacheSeconds}`
+        : "no-store";
     return Response.json(body, {
         status,
-        headers: { "Cache-Control": `public, max-age=60, s-maxage=${cacheSeconds}` }
+        headers: {
+            "Cache-Control": cacheControl,
+            "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+            "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY"
+        }
     });
 }
 
