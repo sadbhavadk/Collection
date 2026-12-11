@@ -393,7 +393,7 @@ input:focus {
     bottom: 8px;
     padding: 5px 8px;
     border-radius: 4px;
-    color: #f7f3ff;
+    color: #f5f5f5;
     background: rgb(20 20 20 / 88%);
     font-size: 10px;
     font-weight: bold;
@@ -634,8 +634,20 @@ body[data-theme="dark"] .theme-toggle:hover { background: #bf00ff; color: #fff; 
 body[data-theme="dark"] .logo span,
 body[data-theme="dark"] .theme-toggle span,
 body[data-theme="dark"] .import-drawer[open] summary,
-body[data-theme="dark"] .detail-copy .detail-status { color: #bf00ff; }
-body[data-theme="dark"] .status-badge { color: #bf00ff; }
+body[data-theme="dark"] .detail-copy .detail-status { color: #2cff05; }
+body[data-theme="dark"] .status-badge {
+    color: #f5f5f5;
+    background: rgb(45 45 45 / 96%);
+}
+.status-badge::before {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 5px 1px 0;
+    content: "";
+    background: #2cff05;
+    border-radius: 50%;
+}
 body[data-theme="dark"] input,
 body[data-theme="dark"] select { color: #f2f2f2; border-color: #484848; }
 body[data-theme="dark"] .collection-controls input:focus,
@@ -646,7 +658,8 @@ body[data-theme="dark"] .poster-fallback { background: #2d2d2d; }
 
 body[data-theme="light"] .eyebrow,
 body[data-theme="light"] .message,
-body[data-theme="light"] .preview-stats strong { color: #6330a3; }
+body[data-theme="light"] .preview-stats strong { color: #347a1f; }
+body[data-theme="light"] .detail-copy .detail-status { color: #347a1f; }
 body[data-theme="light"] .primary-button {
     color: #101010;
     background: #2cff05;
@@ -656,7 +669,9 @@ body[data-theme="light"] .secondary-button:hover,
 body[data-theme="light"] .theme-toggle:hover { color: #fff; background: #bf00ff; }
 body[data-theme="light"] .logo span,
 body[data-theme="light"] .theme-toggle span,
-body[data-theme="light"] .status-badge { color: #8c18b5; }
+body[data-theme="light"] .import-drawer[open] summary { color: #347a1f; }
+body[data-theme="light"] .status-badge { color: #302c39; background: #e8f5e3; }
+body[data-theme="light"] .status-badge::before { background: #347a1f; }
 body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
 
 @media (prefers-reduced-motion: reduce) {
