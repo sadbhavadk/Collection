@@ -158,6 +158,7 @@ loginForm.addEventListener("submit", async (event) => {
 
 // Log out
 logoutButton.addEventListener("click", async () => {
+    if (!window.confirm("Are you sure you want to log out?")) return;
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {

@@ -769,6 +769,7 @@ body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
 /* Keep header actions the same size and color in both themes. */
 .header-tools .theme-toggle { min-height: 44px; color: #fff; background: #2d2d2d; border-color: #484848; border-radius: 8px; }
 .header-tools .theme-toggle > span:first-child { color: #fff; }
+.header-tools .theme-toggle .header-icon-label { color: #fff; }
 .header-tools #logout-button { min-height: 44px; color: #fff; background: #2d2d2d; border-color: #484848; border-radius: 8px; }
 .header-tools #add-movie-button { min-height: 44px; color: #fff; background: #2d2d2d; border-color: #484848; border-radius: 8px; }
 .header-tools #add-movie-button > span:first-child { color: #fff; }
