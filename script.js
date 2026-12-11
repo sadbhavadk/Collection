@@ -37,11 +37,63 @@ const collectionEmpty = document.getElementById("collection-empty");
 const mediaDialog = document.getElementById("media-dialog");
 const mediaDetails = document.getElementById("media-details");
 const dialogClose = document.getElementById("dialog-close");
+const mediaTab = document.getElementById("media-tab");
+const musicTab = document.getElementById("music-tab");
+const mediaView = document.getElementById("media-view");
+const musicView = document.getElementById("music-view");
+const importCard = document.querySelector(".import-card");
+const workspaceLayout = document.querySelector(".workspace-layout");
+const themeToggle = document.getElementById("theme-toggle");
+const musicForm = document.getElementById("music-form");
+const musicMessage = document.getElementById("music-message");
+const musicGrid = document.getElementById("music-grid");
+const musicSearch = document.getElementById("music-search");
+const musicStatusFilter = document.getElementById("music-status-filter");
+const musicCount = document.getElementById("music-count");
+const musicEmpty = document.getElementById("music-empty");
 
 let selectedImportData = null;
 let selectedImportPlan = null;
 let collectionRows = [];
 let loadedUserId = null;
+let musicRows = [];
+let musicUserId = null;
+let musicTableReady = false;
+
+function applyTheme(theme) {
+    const selectedTheme = theme === "light" ? "light" : "dark";
+    document.body.dataset.theme = selectedTheme;
+    const light = selectedTheme === "light";
+    themeToggle.innerHTML = light
+        ? '<span aria-hidden="true">☾</span> Dark'
+        : '<span aria-hidden="true">☼</span> Light';
+    themeToggle.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} theme`);
+    themeToggle.setAttribute("aria-pressed", String(light));
+    localStorage.setItem("collection-theme", selectedTheme);
+}
+
+applyTheme(localStorage.getItem("collection-theme") || "dark");
+themeToggle.addEventListener("click", () => {
+    applyTheme(document.body.dataset.theme === "dark" ? "light" : "dark");
+});
+
+function selectLibrarySection(section) {
+    const showMusic = section === "music";
+    mediaView.hidden = showMusic;
+    musicView.hidden = !showMusic;
+    importCard.hidden = showMusic;
+    workspaceLayout.classList.toggle("music-mode", showMusic);
+    mediaTab.classList.toggle("selected", !showMusic);
+    musicTab.classList.toggle("selected", showMusic);
+    if (showMusic) musicTab.setAttribute("aria-current", "page");
+    else musicTab.removeAttribute("aria-current");
+    if (!showMusic) mediaTab.setAttribute("aria-current", "page");
+    else mediaTab.removeAttribute("aria-current");
+    if (showMusic) loadMusic();
+}
+
+mediaTab.addEventListener("click", () => selectLibrarySection("media"));
+musicTab.addEventListener("click", () => selectLibrarySection("music"));
 
 // Switch between login and signup
 loginTab.addEventListener("click", () => {
@@ -146,6 +198,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
             loadedUserId = null;
             collectionRows = [];
             renderCollection();
+            musicUserId = null;
+            musicRows = [];
+            musicTableReady = false;
         }
     }, 0);
 });
@@ -270,6 +325,181 @@ function renderCollection() {
         mediaGrid.append(button);
     }
 }
+
+function musicStatusLabel(status) {
+    return ({ listened: "Listened", in_progress: "In progress", to_listen: "To listen" })[status] || "To listen";
+}
+
+function songIdentity(song) {
+    const clean = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    return `${clean(song.title)}|${clean(song.artist)}`;
+}
+
+async function loadMusic(force = false) {
+    const { data: authData } = await supabaseClient.auth.getUser();
+    const userId = authData.user?.id;
+    if (!userId) return;
+    if (!force && musicUserId === userId && musicTableReady) {
+        renderMusic();
+        return;
+    }
+    musicMessage.textContent = "Loading songs…";
+    const { data, error } = await supabaseClient
+        .from("music_tracks")
+        .select("id,title,artist,album,release_year,artwork_url,duration_seconds,listen_status,source_id")
+        .order("artist", { ascending: true })
+        .order("title", { ascending: true });
+    if (error) {
+        musicTableReady = false;
+        musicMessage.textContent = "Music storage is not ready yet. Apply music-schema.sql in your Supabase SQL Editor, then reload this page.";
+        musicForm.querySelectorAll("input,select,button").forEach(control => { control.disabled = true; });
+        return;
+    }
+    musicUserId = userId;
+    musicTableReady = true;
+    musicRows = data || [];
+    musicForm.querySelectorAll("input,select,button").forEach(control => { control.disabled = false; });
+    musicMessage.textContent = "";
+    renderMusic();
+}
+
+function renderMusic() {
+    const query = musicSearch.value.trim().toLocaleLowerCase();
+    const status = musicStatusFilter.value;
+    const uniqueSongs = new Map();
+    for (const song of musicRows) {
+        const key = songIdentity(song);
+        if (!uniqueSongs.has(key)) uniqueSongs.set(key, song);
+    }
+    const filtered = [...uniqueSongs.values()].filter(song =>
+        (!query || [song.title, song.artist, song.album].some(value => String(value || "").toLocaleLowerCase().includes(query))) &&
+        (status === "all" || song.listen_status === status)
+    );
+    musicGrid.replaceChildren();
+    musicCount.textContent = `${filtered.length} of ${uniqueSongs.size} songs`;
+    musicEmpty.hidden = filtered.length !== 0;
+
+    for (const song of filtered) {
+        const item = document.createElement("article");
+        item.className = "music-item";
+        const artworkUrl = safeArtworkUrl(song.artwork_url);
+        let artwork;
+        if (artworkUrl) {
+            artwork = document.createElement("img");
+            artwork.className = "music-art";
+            artwork.src = artworkUrl;
+            artwork.alt = "";
+            artwork.loading = "lazy";
+            artwork.onerror = () => {
+                const fallback = document.createElement("span");
+                fallback.className = "music-art music-art-fallback";
+                fallback.textContent = "♫";
+                artwork.replaceWith(fallback);
+            };
+        } else {
+            artwork = document.createElement("span");
+            artwork.className = "music-art music-art-fallback";
+            artwork.textContent = "♫";
+        }
+        const copy = document.createElement("div");
+        copy.className = "music-item-copy";
+        const title = document.createElement("h3");
+        title.textContent = song.title;
+        const details = document.createElement("p");
+        const duration = song.duration_seconds
+            ? `${Math.floor(song.duration_seconds / 60)}:${String(song.duration_seconds % 60).padStart(2, "0")}`
+            : null;
+        details.textContent = [song.artist, song.album, song.release_year, duration].filter(Boolean).join(" · ");
+        copy.append(title, details);
+        const state = document.createElement("select");
+        state.setAttribute("aria-label", `Listen status for ${song.title}`);
+        for (const [value, label] of [["to_listen", "To listen"], ["in_progress", "In progress"], ["listened", "Listened"]]) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            option.selected = song.listen_status === value;
+            state.append(option);
+        }
+        state.addEventListener("change", () => updateSongStatus(song, state));
+        item.append(artwork, copy, state);
+        musicGrid.append(item);
+    }
+}
+
+function safeArtworkUrl(value) {
+    if (!value) return "";
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+    } catch {
+        return "";
+    }
+}
+
+async function updateSongStatus(song, select) {
+    const previous = song.listen_status;
+    select.disabled = true;
+    const { error } = await supabaseClient.from("music_tracks")
+        .update({ listen_status: select.value }).eq("id", song.id);
+    select.disabled = false;
+    if (error) {
+        select.value = previous;
+        musicMessage.textContent = `Could not update listen status: ${error.message}`;
+        return;
+    }
+    song.listen_status = select.value;
+    musicMessage.textContent = "Listen status updated.";
+}
+
+musicForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submitButton = musicForm.querySelector("button[type=submit]");
+    const song = {
+        title: document.getElementById("song-title").value.trim(),
+        artist: document.getElementById("song-artist").value.trim()
+    };
+    musicMessage.textContent = "";
+    if (musicRows.some(existing => songIdentity(existing) === songIdentity(song))) {
+        musicMessage.textContent = `“${song.title}” by ${song.artist} is already in your list.`;
+        return;
+    }
+
+    submitButton.disabled = true;
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !authData.user) {
+        musicMessage.textContent = "Your session expired. Log in again to add songs.";
+        submitButton.disabled = false;
+        return;
+    }
+    const yearValue = document.getElementById("song-year").value;
+    const durationValue = document.getElementById("song-duration").value;
+    const songRow = {
+        user_id: authData.user.id,
+        title: song.title,
+        artist: song.artist,
+        album: document.getElementById("song-album").value.trim() || null,
+        release_year: yearValue ? Number(yearValue) : null,
+        artwork_url: safeArtworkUrl(document.getElementById("song-artwork").value) || null,
+        duration_seconds: durationValue ? Number(durationValue) * 60 : null,
+        listen_status: document.getElementById("song-status").value
+    };
+    const { data, error } = await supabaseClient.from("music_tracks")
+        .insert(songRow).select("id,title,artist,album,release_year,artwork_url,duration_seconds,listen_status,source_id").single();
+    if (error) {
+        musicMessage.textContent = error.code === "23505"
+            ? `“${song.title}” by ${song.artist} is already in your list.`
+            : `Could not add the song: ${error.message}`;
+    } else {
+        musicRows.push(data);
+        musicForm.reset();
+        musicMessage.textContent = `Added “${song.title}” by ${song.artist}.`;
+        renderMusic();
+    }
+    submitButton.disabled = false;
+});
+
+musicSearch.addEventListener("input", renderMusic);
+musicStatusFilter.addEventListener("change", renderMusic);
 
 async function openMediaDetails(row) {
     mediaDetails.replaceChildren();
