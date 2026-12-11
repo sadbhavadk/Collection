@@ -34,6 +34,9 @@ body::before {
 }
 
 .header-tools { display: flex; align-items: center; gap: 22px; }
+.header-tools .theme-toggle { border-radius: 8px; }
+.header-tools #logout-button { color: #fff; background: #2d2d2d; border: 1px solid #484848; border-radius: 8px; }
+.header-tools #add-movie-button { color: #000; border-radius: 8px; }
 .theme-toggle {
     padding: 8px 12px;
     color: #ddd;
@@ -646,7 +649,7 @@ footer {
         height: 40px;
         padding: 0;
         place-items: center;
-        border-radius: 50%;
+        border-radius: 8px;
         font-size: 0;
     }
     .header-tools .add-movie-button::before { content: none; }
@@ -762,6 +765,19 @@ body[data-theme="light"] .status-badge[data-status="in_progress"] { color: #8a4c
 body[data-theme="light"] .status-badge[data-status="in_progress"]::before { background: #e68100; }
 body[data-theme="light"] .detail-copy .detail-status[data-status="in_progress"] { color: #b96000; }
 body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
+
+/* Keep the three header actions visually consistent in both themes. */
+.header-tools .theme-toggle { color: #2cff05; border-radius: 8px; }
+.header-tools .theme-toggle > span:first-child { color: #2cff05; }
+.header-tools #logout-button { color: #fff; background: #2d2d2d; border-color: #484848; border-radius: 8px; }
+.header-tools #add-movie-button { color: #000; border-radius: 8px; }
+.header-tools #add-movie-button:hover { color: #000; background: #2cff05; }
+.header-tools #logout-button:hover { color: #fff; background: #444; }
+@media (max-width: 600px) {
+    .header-tools .theme-toggle,
+    .header-tools #logout-button,
+    .header-tools #add-movie-button { border-radius: 8px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
