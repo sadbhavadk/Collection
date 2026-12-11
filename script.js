@@ -41,6 +41,8 @@ const addMovieDialog = document.getElementById("add-movie-dialog");
 const addMovieForm = document.getElementById("add-movie-form");
 const addMovieMessage = document.getElementById("add-movie-message");
 const addMovieClose = document.getElementById("add-movie-close");
+const movieSearchButton = document.getElementById("movie-search-button");
+const movieSearchResults = document.getElementById("movie-search-results");
 const themeToggle = document.getElementById("theme-toggle");
 
 let selectedImportData = null;
@@ -180,6 +182,14 @@ function statusLabel(status) {
     return ({ watched: "Watched", in_progress: "In progress", to_watch: "To watch" })[status] || "To watch";
 }
 
+function formatWatchTime(seconds) {
+    const minutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    if (!hours) return `${minutes} min`;
+    return remainingMinutes ? `${hours} hr ${remainingMinutes} min` : `${hours} hr`;
+}
+
 function mediaIdentity(row) {
     const title = String(row.title || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
     return `${row.media_type}|${row.release_year ?? "?"}|${title}`;
@@ -254,7 +264,7 @@ function renderCollection() {
     collectionEmpty.querySelector("h3").textContent = collectionRows.length
         ? "No matching titles" : "Your collection is empty";
     collectionEmpty.querySelector("p").textContent = collectionRows.length
-        ? "Try changing the search or filters." : "Import a backup to add movies and shows.";
+        ? "Try changing the search or filters." : "Add a movie or import a backup to get started.";
 
     for (const row of rows) {
         const button = document.createElement("button");
@@ -309,9 +319,21 @@ async function openMediaDetails(row) {
         progress.value = Math.min(row.progress_duration, Math.max(0, row.progress_watched || 0));
         progress.setAttribute("aria-label", "Movie watch progress");
         copy.append(progress);
+    } else if (row.media_type === "movie" && row.progress_watched > 0) {
+        const watchedTo = document.createElement("p");
+        watchedTo.className = "detail-progress-time";
+        watchedTo.textContent = `Watched up to ${formatWatchTime(row.progress_watched)}`;
+        copy.append(watchedTo);
     }
     heading.append(poster, copy);
     mediaDetails.append(heading);
+
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-media-button";
+    removeButton.textContent = "Remove from collection";
+    removeButton.addEventListener("click", () => removeMedia(row));
+    mediaDetails.append(removeButton);
 
     if (row.media_type === "tv") {
         const seasonSection = document.createElement("section");
@@ -377,10 +399,132 @@ mediaDialog.addEventListener("click", event => {
 
 addMovieButton.addEventListener("click", () => {
     addMovieMessage.textContent = "";
+    movieSearchResults.replaceChildren();
     addMovieDialog.showModal();
     document.getElementById("movie-title-input").focus();
 });
 addMovieClose.addEventListener("click", () => addMovieDialog.close());
+
+function wikidataClaim(entity, property) {
+    return entity.claims?.[property]?.[0]?.mainsnak?.datavalue?.value;
+}
+
+movieSearchButton.addEventListener("click", async () => {
+    const query = document.getElementById("movie-title-input").value.trim();
+    movieSearchResults.replaceChildren();
+    if (!query) {
+        addMovieMessage.textContent = "Enter a movie name before searching.";
+        return;
+    }
+    addMovieMessage.textContent = "Searching movie details…";
+    movieSearchButton.disabled = true;
+    try {
+        const searchUrl = new URL("https://www.wikidata.org/w/api.php");
+        searchUrl.search = new URLSearchParams({
+            action: "wbsearchentities", search: query, language: "en", format: "json", limit: "8", origin: "*"
+        });
+        const searchResponse = await fetch(searchUrl);
+        if (!searchResponse.ok) throw new Error("The online search is unavailable right now.");
+        const searchData = await searchResponse.json();
+        const allCandidates = (searchData.search || []).filter(item => item.id && item.label);
+        const filmCandidates = allCandidates.filter(item => /\b(film|movie|motion picture|feature film|short film)\b/i.test(item.description || ""));
+        const candidates = filmCandidates.length ? filmCandidates : allCandidates;
+        if (!candidates.length) {
+            addMovieMessage.textContent = "No online matches found. You can still save the movie by name.";
+            return;
+        }
+
+        const entityUrl = new URL("https://www.wikidata.org/w/api.php");
+        entityUrl.search = new URLSearchParams({
+            action: "wbgetentities", ids: candidates.map(item => item.id).join("|"), props: "claims|labels",
+            languages: "en", format: "json", origin: "*"
+        });
+        const entityResponse = await fetch(entityUrl);
+        if (!entityResponse.ok) throw new Error("Could not load movie details from the search results.");
+        const entityData = await entityResponse.json();
+        const results = candidates.map(candidate => {
+            const entity = entityData.entities?.[candidate.id] || {};
+            const release = wikidataClaim(entity, "P577")?.time;
+            const yearMatch = release?.match(/[+-](\d{4})-/);
+            const runtime = wikidataClaim(entity, "P2047")?.amount;
+            const runtimeMinutes = runtime ? Math.round(Number(runtime.replace(/^\+/, ""))) : null;
+            const artwork = wikidataClaim(entity, "P18");
+            return {
+                title: entity.labels?.en?.value || candidate.label,
+                description: candidate.description || "Movie details",
+                year: yearMatch ? Number(yearMatch[1]) : null,
+                duration: Number.isFinite(runtimeMinutes) && runtimeMinutes > 0 ? runtimeMinutes : null,
+                poster: artwork ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(artwork)}?width=240` : null
+            };
+        });
+        addMovieMessage.textContent = "Choose the matching movie to fill in its details.";
+        for (const result of results) {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "movie-search-result";
+            option.setAttribute("aria-pressed", "false");
+            if (result.poster) {
+                const image = document.createElement("img");
+                image.src = result.poster;
+                image.alt = "";
+                image.loading = "lazy";
+                image.onerror = () => image.remove();
+                option.append(image);
+            }
+            const copy = document.createElement("span");
+            copy.className = "movie-search-result-copy";
+            const name = document.createElement("strong");
+            name.textContent = result.title;
+            const details = document.createElement("span");
+            details.textContent = [result.year, result.duration ? `${result.duration} min` : "", result.description].filter(Boolean).join(" · ");
+            copy.append(name, details);
+            option.append(copy);
+            option.addEventListener("click", () => {
+                document.getElementById("movie-title-input").value = result.title;
+                document.getElementById("movie-year-input").value = result.year || "";
+                document.getElementById("movie-poster-input").value = result.poster || "";
+                document.getElementById("movie-duration-input").value = result.duration || "";
+                for (const sibling of movieSearchResults.querySelectorAll(".movie-search-result")) sibling.setAttribute("aria-pressed", "false");
+                option.setAttribute("aria-pressed", "true");
+                addMovieMessage.textContent = `Selected ${result.title}${result.year ? ` (${result.year})` : ""}.`;
+            });
+            movieSearchResults.append(option);
+        }
+    } catch (error) {
+        addMovieMessage.textContent = `${error.message} You can still save the movie by name.`;
+    } finally {
+        movieSearchButton.disabled = false;
+    }
+});
+
+async function removeMedia(row) {
+    const ids = row.mediaIds || [row.id];
+    if (!window.confirm(`Remove “${row.title}” from your collection? This also removes its saved progress.`)) return;
+    const removeButton = mediaDetails.querySelector(".remove-media-button");
+    if (removeButton) removeButton.disabled = true;
+    try {
+        const children = await supabaseClient.from("episodes").delete().in("media_id", ids);
+        if (children.error) throw new Error(`Could not remove episode data: ${children.error.message}`);
+        const seasons = await supabaseClient.from("seasons").delete().in("media_id", ids);
+        if (seasons.error) throw new Error(`Could not remove season data: ${seasons.error.message}`);
+        const { error } = await supabaseClient.from("media").delete().in("id", ids);
+        if (error) throw new Error(`Could not remove this title: ${error.message}`);
+        const idSet = new Set(ids);
+        collectionRows = collectionRows.filter(item => !idSet.has(item.id));
+        mediaDialog.close();
+        renderCollection();
+        collectionMessage.textContent = `Removed “${row.title}” from your collection.`;
+        collectionMessage.hidden = false;
+    } catch (error) {
+        const message = document.createElement("p");
+        message.className = "message";
+        message.setAttribute("role", "alert");
+        message.textContent = error.message;
+        mediaDetails.append(message);
+        if (removeButton) removeButton.disabled = false;
+    }
+}
+
 addMovieForm.addEventListener("submit", async event => {
     event.preventDefault();
     addMovieMessage.textContent = "";
@@ -392,8 +536,10 @@ addMovieForm.addEventListener("submit", async event => {
     }
     const yearValue = document.getElementById("movie-year-input").value;
     const releaseYear = yearValue ? Number(yearValue) : null;
-    const identity = mediaIdentity({ title, media_type: "movie", release_year: releaseYear });
-    if (collectionRows.some(row => mediaIdentity(row) === identity)) {
+    const normalizedTitle = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    if (collectionRows.some(row => row.media_type === "movie" &&
+        normalizedTitle(row.title) === normalizedTitle(title) &&
+        (releaseYear === null || row.release_year === null || row.release_year === releaseYear))) {
         addMovieMessage.textContent = `“${title}” is already in your movie list.`;
         return;
     }
@@ -411,15 +557,14 @@ addMovieForm.addEventListener("submit", async event => {
         }
     }
 
-    const durationValue = document.getElementById("movie-duration-input").value;
     const watchedValue = document.getElementById("movie-watched-input").value;
+    const durationValue = document.getElementById("movie-duration-input").value;
     const durationMinutes = durationValue === "" ? null : Number(durationValue);
     const watchedMinutes = watchedValue === "" ? 0 : Number(watchedValue);
     if ((durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes < 1)) ||
-        !Number.isFinite(watchedMinutes) || watchedMinutes < 0 ||
-        (watchedMinutes > 0 && durationMinutes === null) ||
+        !Number.isFinite(watchedMinutes) || !Number.isInteger(watchedMinutes) || watchedMinutes < 0 ||
         (durationMinutes !== null && watchedMinutes > durationMinutes)) {
-        addMovieMessage.textContent = "Watch time cannot exceed the movie length. Add the movie length first.";
+        addMovieMessage.textContent = "Enter a valid watch time that does not exceed the movie length.";
         return;
     }
     if (releaseYear !== null && (!Number.isInteger(releaseYear) || releaseYear < 1800 || releaseYear > 3000)) {
@@ -428,8 +573,8 @@ addMovieForm.addEventListener("submit", async event => {
     }
 
     const durationSeconds = durationMinutes === null ? null : durationMinutes * 60;
-    let watchedSeconds = durationMinutes === null ? null : watchedMinutes * 60;
-    let watchStatus = document.getElementById("movie-status-input").value;
+    let watchedSeconds = watchedMinutes * 60;
+    let watchStatus = watchedMinutes > 0 ? "in_progress" : "to_watch";
     if (durationMinutes !== null && watchedMinutes === durationMinutes) {
         watchStatus = "watched";
     } else if (watchedMinutes > 0) {

@@ -136,28 +136,17 @@
                 <form id="add-movie-form" class="movie-form">
                     <label for="movie-title-input">Title</label>
                     <input id="movie-title-input" name="title" type="text" maxlength="200" required placeholder="Movie title">
-
-                    <div class="movie-form-grid">
-                        <label for="movie-year-input">Release year<input id="movie-year-input" name="year" type="number" min="1800" max="3000" placeholder="Optional"></label>
-                        <label for="movie-status-input">Watch status
-                            <select id="movie-status-input" name="status">
-                                <option value="to_watch">To watch</option>
-                                <option value="in_progress">In progress</option>
-                                <option value="watched">Watched</option>
-                            </select>
-                        </label>
+                    <label for="movie-watched-input">Watched up to (minutes)</label>
+                    <input id="movie-watched-input" name="watched" type="number" min="0" step="1" value="0" required>
+                    <div class="metadata-search-row">
+                        <button id="movie-search-button" class="secondary-button" type="button">Search movie details online</button>
+                        <span class="small-note">Poster, release year and runtime are filled from the result you choose.</span>
                     </div>
-
-                    <label for="movie-poster-input">Poster image URL</label>
-                    <input id="movie-poster-input" name="poster" type="url" placeholder="Optional https://…">
-
-                    <details class="movie-progress-fields">
-                        <summary>Add watch progress (optional)</summary>
-                        <div class="movie-form-grid">
-                            <label for="movie-duration-input">Movie length (minutes)<input id="movie-duration-input" name="duration" type="number" min="1" step="1" placeholder="Optional"></label>
-                            <label for="movie-watched-input">Watched so far (minutes)<input id="movie-watched-input" name="watched" type="number" min="0" step="1" value="0"></label>
-                        </div>
-                    </details>
+                    <div id="movie-search-results" class="movie-search-results" aria-live="polite"></div>
+                    <input id="movie-year-input" name="year" type="hidden">
+                    <input id="movie-poster-input" name="poster" type="hidden">
+                    <input id="movie-duration-input" name="duration" type="hidden">
+                    <input id="movie-status-input" name="status" type="hidden" value="to_watch">
 
                     <p id="add-movie-message" class="message" aria-live="polite"></p>
                     <button class="primary-button" type="submit">Save movie</button>
