@@ -65,6 +65,20 @@
         <!-- Private library screen -->
         <section id="app-view" hidden>
             <section id="media-view" class="collection-section">
+                <section class="recent-movies-section" aria-labelledby="recent-movies-title">
+                    <div class="recent-movies-heading">
+                        <div>
+                            <p class="eyebrow">FRESH FROM THE CINEMA</p>
+                            <h2 id="recent-movies-title">Recently released</h2>
+                        </div>
+                        <div class="carousel-controls">
+                            <button id="recent-movies-prev" class="carousel-arrow" type="button" aria-label="Scroll to previous movies">‹</button>
+                            <button id="recent-movies-next" class="carousel-arrow" type="button" aria-label="Scroll to more movies">›</button>
+                        </div>
+                    </div>
+                    <p id="recent-movies-message" class="small-note" aria-live="polite">Loading recent releases…</p>
+                    <div id="recent-movies-track" class="recent-movies-track"></div>
+                </section>
                 <div class="collection-controls">
                     <label class="search-field">
                         <span class="visually-hidden">Search titles</span>
@@ -154,6 +168,7 @@
                     <div id="movie-search-results" class="movie-search-results" aria-live="polite"></div>
                     <input id="movie-year-input" name="year" type="hidden">
                     <input id="movie-poster-input" name="poster" type="hidden">
+                    <input id="movie-backdrop-input" name="backdrop" type="hidden">
                     <input id="movie-duration-input" name="duration" type="hidden">
                     <label for="movie-status-input">Status</label>
                     <select id="movie-status-input" name="status">
@@ -173,6 +188,13 @@
 
     <footer>
         <p>collection. &copy; 2026</p>
+        <details class="tmdb-credits">
+            <summary>Credits</summary>
+            <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" aria-label="The Movie Database">
+                <img src="https://www.themoviedb.org/assets/2/v4/logos/primary-green.svg" alt="The Movie Database">
+            </a>
+            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </details>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

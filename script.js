@@ -47,6 +47,8 @@ const manualMediaType = document.getElementById("manual-media-type");
 const manualMovieProgress = document.getElementById("movie-progress-fields");
 const manualSeriesProgress = document.getElementById("series-progress-fields");
 const themeToggle = document.getElementById("theme-toggle");
+const recentMoviesMessage = document.getElementById("recent-movies-message");
+const recentMoviesTrack = document.getElementById("recent-movies-track");
 
 let selectedImportData = null;
 let selectedImportPlan = null;
@@ -183,8 +185,11 @@ function updateScreen(session) {
 supabaseClient.auth.onAuthStateChange((event, session) => {
     updateScreen(session);
     // Defer network work until the auth callback has released its internal lock.
-    window.setTimeout(() => {
-        if (session) loadCollection(session.user.id);
+    window.setTimeout(async () => {
+        if (session) {
+            await loadCollection(session.user.id);
+            loadRecentMovies();
+        }
         else {
             loadedUserId = null;
             collectionRows = [];
@@ -195,8 +200,10 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 
 function imageUrl(path, size = "w342") {
     if (!path) return "";
-    if (/^https?:\/\//i.test(path)) return path;
-    return `https://image.tmdb.org/t/p/${size}/${String(path).replace(/^\/+/, "")}`;
+    const value = String(path).trim();
+    if (value.startsWith("//")) return `https:${value}`;
+    if (/^https?:\/\//i.test(value)) return value;
+    return `https://image.tmdb.org/t/p/${size}/${value.replace(/^\/+/, "")}`;
 }
 
 function statusLabel(status) {
@@ -228,8 +235,10 @@ function mediaIdentity(row) {
     return `${row.media_type}|${row.release_year ?? "?"}|${title}`;
 }
 
-function makePoster(path, title, className) {
-    const url = imageUrl(path);
+function makePoster(path, title, className, fallbackPath = null, onFailure = null) {
+    const primaryUrl = imageUrl(path);
+    const backupUrl = imageUrl(fallbackPath);
+    const url = primaryUrl || backupUrl;
     if (!url) {
         const fallback = document.createElement("div");
         fallback.className = "poster-fallback";
@@ -242,6 +251,11 @@ function makePoster(path, title, className) {
     img.alt = `${title} poster`;
     img.loading = "lazy";
     img.onerror = () => {
+        if (backupUrl && url !== backupUrl && img.src !== backupUrl) {
+            img.src = backupUrl;
+            return;
+        }
+        if (onFailure) onFailure();
         const fallback = document.createElement("div");
         fallback.className = "poster-fallback";
         fallback.textContent = title;
@@ -267,6 +281,7 @@ async function loadCollection(userId) {
     collectionRows = data || [];
     collectionMessage.hidden = true;
     renderCollection();
+    repairMissingPosters();
 }
 
 function renderCollection() {
@@ -280,6 +295,7 @@ function renderCollection() {
         if (group) {
             group.mediaIds.push(row.id);
             if (!group.poster_path && row.poster_path) group.poster_path = row.poster_path;
+            if (!group.backdrop_path && row.backdrop_path) group.backdrop_path = row.backdrop_path;
             if (row.watch_status === "watched" || (row.watch_status === "in_progress" && group.watch_status === "to_watch")) {
                 group.watch_status = row.watch_status;
             }
@@ -307,7 +323,7 @@ function renderCollection() {
 
         const posterWrap = document.createElement("div");
         posterWrap.className = "media-poster-wrap";
-        posterWrap.append(makePoster(row.poster_path, row.title, "media-poster"));
+        posterWrap.append(makePoster(row.poster_path, row.title, "media-poster", row.backdrop_path, () => repairPoster(row)));
         const badge = document.createElement("span");
         badge.className = "status-badge";
         badge.dataset.status = row.watch_status;
@@ -343,11 +359,112 @@ function renderCollection() {
     }
 }
 
+async function tmdbRequest(path) {
+    const response = await fetch(`/api/tmdb/${path}`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        if (response.status === 503) throw new Error("Add a TMDB API token to Cloudflare Pages to enable movie details and recommendations.");
+        throw new Error(data.error || "Could not load movie details.");
+    }
+    return data;
+}
+
+async function loadRecentMovies() {
+    recentMoviesMessage.textContent = "Loading recent releases…";
+    try {
+        const data = await tmdbRequest("now-playing");
+        recentMoviesTrack.replaceChildren();
+        const candidates = (data.results || []).filter(movie => !collectionRows.some(row =>
+            row.media_type === "movie" &&
+            String(row.title).trim().toLocaleLowerCase() === String(movie.title).trim().toLocaleLowerCase() &&
+            (!row.release_year || !movie.year || row.release_year === movie.year)
+        ));
+        for (const movie of candidates) {
+            const card = document.createElement("a");
+            card.className = "recent-movie-card";
+            card.href = `https://www.themoviedb.org/movie/${movie.id}`;
+            card.target = "_blank";
+            card.rel = "noreferrer";
+            card.setAttribute("aria-label", `View ${movie.title} on TMDB`);
+            card.append(makePoster(movie.poster || movie.backdrop, movie.title, "recent-movie-poster"));
+            const title = document.createElement("h3");
+            title.textContent = movie.title;
+            const release = document.createElement("p");
+            release.className = "recent-movie-release";
+            release.textContent = movie.release_date
+                ? new Date(`${movie.release_date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+                : "Recently released";
+            const rating = document.createElement("span");
+            rating.className = "recent-movie-rating";
+            rating.textContent = movie.rating ? `★ ${movie.rating.toFixed(1)}` : "New";
+            card.append(title, release, rating);
+            recentMoviesTrack.append(card);
+        }
+        recentMoviesMessage.textContent = candidates.length
+            ? "Now playing, ordered by release date."
+            : "No recent releases are available right now.";
+    } catch (error) {
+        recentMoviesTrack.replaceChildren();
+        recentMoviesMessage.replaceChildren(document.createTextNode(`${error.message} `));
+        if (error.message.includes("TMDB API token")) {
+            const link = document.createElement("a");
+            link.href = "https://developer.themoviedb.org/docs/getting-started";
+            link.target = "_blank";
+            link.rel = "noreferrer";
+            link.textContent = "Get a TMDB token";
+            recentMoviesMessage.append(link);
+        }
+    }
+}
+
+let posterRepairStartedFor = null;
+const posterRepairTried = new Set();
+async function repairPoster(row) {
+    if (!loadedUserId || posterRepairTried.has(row.id)) return;
+    posterRepairTried.add(row.id);
+    try {
+        const params = new URLSearchParams({ type: row.media_type === "tv" ? "tv" : "movie", query: row.title });
+        const data = await tmdbRequest(`search?${params}`);
+        const normalize = text => String(text || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+        const exact = (data.results || []).filter(item => normalize(item.title) === normalize(row.title));
+        const result = exact.find(item => !row.release_year || item.year === row.release_year) || exact[0] || data.results?.[0];
+        if (!result || !(result.poster || result.backdrop)) return;
+        const ids = row.mediaIds || [row.id];
+        const update = {
+            poster_path: result.poster || result.backdrop,
+            backdrop_path: row.backdrop_path || result.backdrop
+        };
+        const { error } = await supabaseClient.from("media").update(update).in("id", ids);
+        if (error) return;
+        const idSet = new Set(ids);
+        collectionRows = collectionRows.map(item => idSet.has(item.id) ? { ...item, ...update } : item);
+        Object.assign(row, update);
+        renderCollection();
+    } catch {
+        // Keep the text fallback when TMDB is unavailable or not configured.
+    }
+}
+
+async function repairMissingPosters() {
+    if (!loadedUserId || posterRepairStartedFor === loadedUserId) return;
+    posterRepairStartedFor = loadedUserId;
+    for (const row of collectionRows.filter(item => !item.poster_path).slice(0, 12)) {
+        await repairPoster(row);
+    }
+}
+
+document.getElementById("recent-movies-prev").addEventListener("click", () => {
+    recentMoviesTrack.scrollBy({ left: -recentMoviesTrack.clientWidth * 0.8, behavior: "smooth" });
+});
+document.getElementById("recent-movies-next").addEventListener("click", () => {
+    recentMoviesTrack.scrollBy({ left: recentMoviesTrack.clientWidth * 0.8, behavior: "smooth" });
+});
+
 async function openMediaDetails(row) {
     mediaDetails.replaceChildren();
     const heading = document.createElement("div");
     heading.className = "detail-heading";
-    const poster = makePoster(row.poster_path, row.title, "detail-poster");
+    const poster = makePoster(row.poster_path, row.title, "detail-poster", row.backdrop_path, () => repairPoster(row));
     if (poster.tagName === "DIV") {
         poster.style.width = "145px";
         poster.style.height = "218px";
@@ -519,15 +636,16 @@ addMovieClose.addEventListener("click", () => addMovieDialog.close());
 manualMediaType.addEventListener("change", updateManualTypeFields);
 manualMediaType.addEventListener("change", () => {
     movieSearchResults.replaceChildren();
-    for (const fieldId of ["movie-year-input", "movie-poster-input", "movie-duration-input"]) {
+    for (const fieldId of ["movie-year-input", "movie-poster-input", "movie-backdrop-input", "movie-duration-input"]) {
         document.getElementById(fieldId).value = "";
     }
 });
 document.getElementById("movie-status-input").addEventListener("change", updateManualTypeFields);
-
-function wikidataClaim(entity, property) {
-    return entity.claims?.[property]?.[0]?.mainsnak?.datavalue?.value;
-}
+document.getElementById("movie-title-input").addEventListener("input", () => {
+    for (const fieldId of ["movie-year-input", "movie-poster-input", "movie-backdrop-input", "movie-duration-input"]) {
+        document.getElementById(fieldId).value = "";
+    }
+});
 
 movieSearchButton.addEventListener("click", async () => {
     const query = document.getElementById("movie-title-input").value.trim();
@@ -539,57 +657,22 @@ movieSearchButton.addEventListener("click", async () => {
     addMovieMessage.textContent = "Searching movie details…";
     movieSearchButton.disabled = true;
     try {
-        const searchUrl = new URL("https://www.wikidata.org/w/api.php");
-        searchUrl.search = new URLSearchParams({
-            action: "wbsearchentities", search: query, language: "en", format: "json", limit: "8", origin: "*"
-        });
-        const searchResponse = await fetch(searchUrl);
-        if (!searchResponse.ok) throw new Error("The online search is unavailable right now.");
-        const searchData = await searchResponse.json();
-        const allCandidates = (searchData.search || []).filter(item => item.id && item.label);
-        const descriptionPattern = manualMediaType.value === "movie"
-            ? /\b(film|movie|motion picture|feature film|short film)\b/i
-            : /\b(television|tv|series|sitcom|miniseries)\b/i;
-        const matchingCandidates = allCandidates.filter(item => descriptionPattern.test(item.description || ""));
-        const candidates = matchingCandidates.length ? matchingCandidates : allCandidates;
-        if (!candidates.length) {
+        const params = new URLSearchParams({ type: manualMediaType.value, query });
+        const data = await tmdbRequest(`search?${params}`);
+        if (!data.results?.length) {
             addMovieMessage.textContent = `No online matches found. You can still save the ${manualMediaType.value === "movie" ? "movie" : "series"} by name.`;
             return;
         }
-
-        const entityUrl = new URL("https://www.wikidata.org/w/api.php");
-        entityUrl.search = new URLSearchParams({
-            action: "wbgetentities", ids: candidates.map(item => item.id).join("|"), props: "claims|labels",
-            languages: "en", format: "json", origin: "*"
-        });
-        const entityResponse = await fetch(entityUrl);
-        if (!entityResponse.ok) throw new Error("Could not load movie details from the search results.");
-        const entityData = await entityResponse.json();
-        const results = candidates.map(candidate => {
-            const entity = entityData.entities?.[candidate.id] || {};
-            const release = wikidataClaim(entity, "P577")?.time;
-            const yearMatch = release?.match(/[+-](\d{4})-/);
-            const runtime = wikidataClaim(entity, "P2047")?.amount;
-            const runtimeMinutes = runtime ? Math.round(Number(runtime.replace(/^\+/, ""))) : null;
-            const artwork = wikidataClaim(entity, "P18");
-            return {
-                title: entity.labels?.en?.value || candidate.label,
-                description: candidate.description || "Movie details",
-                year: yearMatch ? Number(yearMatch[1]) : null,
-                duration: Number.isFinite(runtimeMinutes) && runtimeMinutes > 0 ? runtimeMinutes : null,
-                poster: artwork ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(artwork)}?width=240` : null
-            };
-        });
         addMovieMessage.textContent = "Choose the matching movie to fill in its details.";
-        for (const result of results) {
+        for (const result of data.results) {
             const option = document.createElement("button");
             option.type = "button";
             option.className = "movie-search-result";
             option.setAttribute("aria-pressed", "false");
-            if (result.poster) {
+            if (result.poster || result.backdrop) {
                 const image = document.createElement("img");
-                image.src = result.poster;
-                image.alt = "";
+                image.src = result.poster || result.backdrop;
+                image.alt = `${result.title} poster`;
                 image.loading = "lazy";
                 image.onerror = () => image.remove();
                 option.append(image);
@@ -599,16 +682,32 @@ movieSearchButton.addEventListener("click", async () => {
             const name = document.createElement("strong");
             name.textContent = result.title;
             const details = document.createElement("span");
-            details.textContent = [result.year, result.duration ? `${result.duration} min` : "", result.description].filter(Boolean).join(" · ");
+            details.textContent = [result.year, result.overview].filter(Boolean).join(" · ");
             copy.append(name, details);
             option.append(copy);
-            option.addEventListener("click", () => {
+            option.addEventListener("click", async () => {
                 document.getElementById("movie-title-input").value = result.title;
                 document.getElementById("movie-year-input").value = result.year || "";
                 document.getElementById("movie-poster-input").value = result.poster || "";
-                document.getElementById("movie-duration-input").value = result.duration || "";
+                document.getElementById("movie-backdrop-input").value = result.backdrop || "";
+                document.getElementById("movie-duration-input").value = "";
                 for (const sibling of movieSearchResults.querySelectorAll(".movie-search-result")) sibling.setAttribute("aria-pressed", "false");
                 option.setAttribute("aria-pressed", "true");
+                addMovieMessage.textContent = `Selected ${result.title}${result.year ? ` (${result.year})` : ""}. Loading runtime…`;
+                if (manualMediaType.value === "movie") {
+                    const saveButton = addMovieForm.querySelector("button[type=submit]");
+                    saveButton.disabled = true;
+                    try {
+                        const params = new URLSearchParams({ id: result.id, type: "movie" });
+                        const fullDetails = await tmdbRequest(`details?${params}`);
+                        document.getElementById("movie-duration-input").value = fullDetails.duration || "";
+                        document.getElementById("movie-backdrop-input").value = fullDetails.backdrop || result.backdrop || "";
+                    } catch {
+                        // Keep the poster and release year even if runtime lookup fails.
+                    } finally {
+                        saveButton.disabled = false;
+                    }
+                }
                 addMovieMessage.textContent = `Selected ${result.title}${result.year ? ` (${result.year})` : ""}.`;
             });
             movieSearchResults.append(option);
@@ -720,6 +819,7 @@ addMovieForm.addEventListener("submit", async event => {
             media_type: mediaType,
             release_year: releaseYear,
             poster_path: posterPath,
+            backdrop_path: document.getElementById("movie-backdrop-input").value || null,
             watch_status: watchStatus,
             progress_duration: durationSeconds,
             progress_watched: isMovie ? watchedSeconds : null

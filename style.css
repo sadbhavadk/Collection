@@ -330,6 +330,22 @@ input:focus {
 
 .header-tools .add-movie-button { margin: 0; }
 
+.recent-movies-section { margin: 0 0 32px; padding-bottom: 22px; border-bottom: 1px solid #292929; }
+.recent-movies-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.recent-movies-heading .eyebrow { margin: 0 0 6px; }
+.recent-movies-heading h2 { margin: 0; font-size: 22px; }
+.carousel-controls { display: flex; gap: 8px; }
+.carousel-arrow { display: grid; width: 36px; height: 36px; place-items: center; color: #fff; background: #2d2d2d; border: 1px solid #484848; border-radius: 8px; font-size: 23px; cursor: pointer; }
+.carousel-arrow:hover { background: #bf00ff; }
+.recent-movies-section > .small-note { margin: 0 0 12px; }
+.recent-movies-track { display: grid; grid-auto-columns: 145px; grid-auto-flow: column; gap: 14px; overflow-x: auto; padding: 2px 1px 10px; scroll-behavior: smooth; scroll-snap-type: x mandatory; scrollbar-color: #555 transparent; }
+.recent-movie-card { min-width: 0; color: inherit; text-decoration: none; scroll-snap-align: start; }
+.recent-movie-card .recent-movie-poster { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 7px; background: #222; }
+.recent-movie-card .poster-fallback { aspect-ratio: 2 / 3; border-radius: 7px; background: #222; }
+.recent-movie-card h3 { overflow: hidden; margin: 8px 0 3px; font-size: 13px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.recent-movie-release { margin: 0; color: #999; font-size: 11px; }
+.recent-movie-rating { display: inline-block; margin-top: 5px; color: #ffb24d; font-size: 11px; }
+
 .collection-controls input,
 .collection-controls select {
     width: 100%;
@@ -563,6 +579,9 @@ body[data-theme="light"]::before {
 }
 body[data-theme="light"] .header,
 body[data-theme="light"] footer { border-color: #dedbe6; }
+body[data-theme="light"] .recent-movies-section { border-color: #dedbe6; }
+body[data-theme="light"] .recent-movie-release,
+body[data-theme="light"] .tmdb-credits summary { color: #746f7e; }
 body[data-theme="light"] .logo,
 body[data-theme="light"] .media-item h3,
 body[data-theme="light"] .collection-empty h3 { color: #292532; }
@@ -603,6 +622,11 @@ footer {
     color: #666;
     font-size: 12px;
 }
+.tmdb-credits { margin-top: 8px; }
+.tmdb-credits summary { width: fit-content; color: #aaa; cursor: pointer; }
+.tmdb-credits a { display: inline-block; margin-top: 10px; }
+.tmdb-credits img { display: block; width: 92px; max-height: 30px; }
+.tmdb-credits p { max-width: 540px; margin: 8px 0 0; line-height: 1.5; }
 
 @media (max-width: 600px) {
     .auth-card {
@@ -634,6 +658,8 @@ footer {
     .collection-controls { grid-template-columns: 1fr 1fr; }
     .search-field { grid-column: 1 / -1; }
     .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+    .recent-movies-track { grid-auto-columns: 118px; gap: 10px; }
+    .recent-movies-heading h2 { font-size: 20px; }
     .media-card-progress-times { gap: 4px; font-size: 9px; }
     .media-dialog { padding: 22px; }
     .movie-form-grid { grid-template-columns: 1fr; gap: 0; }
