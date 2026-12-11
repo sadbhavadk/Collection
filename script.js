@@ -43,6 +43,7 @@ let selectedImportData = null;
 let selectedImportPlan = null;
 let collectionRows = [];
 let loadedUserId = null;
+let selectedMediaId = null;
 
 function applyTheme(theme) {
     const selectedTheme = theme === "light" ? "light" : "dark";
@@ -178,15 +179,6 @@ function statusLabel(status) {
     return ({ watched: "Watched", in_progress: "In progress", to_watch: "To watch" })[status] || "To watch";
 }
 
-function formatWatchPosition(seconds) {
-    const totalMinutes = Math.floor(Number(seconds) / 60);
-    if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return "less than 1 min";
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    if (!hours) return `${minutes} min`;
-    return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
-}
-
 function mediaIdentity(row) {
     const title = String(row.title || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
     return `${row.media_type}|${row.release_year ?? "?"}|${title}`;
@@ -267,7 +259,8 @@ function renderCollection() {
     for (const row of rows) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "media-item";
+        button.className = `media-item${selectedMediaId === row.id ? " is-selected" : ""}`;
+        button.setAttribute("aria-pressed", String(selectedMediaId === row.id));
         button.setAttribute("aria-label", `View ${row.title} details`);
 
         const posterWrap = document.createElement("div");
@@ -284,7 +277,11 @@ function renderCollection() {
         meta.className = "media-meta";
         meta.textContent = [row.media_type === "tv" ? "TV show" : "Movie", row.release_year].filter(Boolean).join(" · ");
         button.append(posterWrap, title, meta);
-        button.addEventListener("click", () => openMediaDetails(row));
+        button.addEventListener("click", () => {
+            selectedMediaId = row.id;
+            renderCollection();
+            openMediaDetails(row);
+        });
         mediaGrid.append(button);
     }
 }
@@ -311,8 +308,11 @@ async function openMediaDetails(row) {
     state.textContent = statusLabel(row.watch_status);
     copy.append(title, meta, state);
     if (row.media_type === "movie" && row.progress_duration > 0) {
-        const progress = document.createElement("p");
-        progress.textContent = `Watched up to ${formatWatchPosition(row.progress_watched || 0)}`;
+        const progress = document.createElement("progress");
+        progress.className = "movie-progress";
+        progress.max = row.progress_duration;
+        progress.value = Math.min(row.progress_duration, Math.max(0, row.progress_watched || 0));
+        progress.setAttribute("aria-label", "Movie watch progress");
         copy.append(progress);
     }
     heading.append(poster, copy);
