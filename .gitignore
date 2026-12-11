@@ -1,0 +1,9 @@
+# Cloudflare Wrangler local state and secrets
+.dev.vars
+.dev.vars.*
+.wrangler/
+
+# Dependencies and local tooling
+node_modules/
+.DS_Store
+Thumbs.db
