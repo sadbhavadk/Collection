@@ -160,6 +160,15 @@ function statusLabel(status) {
     return ({ watched: "Watched", in_progress: "In progress", to_watch: "To watch" })[status] || "To watch";
 }
 
+function formatWatchPosition(seconds) {
+    const totalMinutes = Math.floor(Number(seconds) / 60);
+    if (!Number.isFinite(totalMinutes) || totalMinutes <= 0) return "less than 1 min";
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (!hours) return `${minutes} min`;
+    return minutes ? `${hours} hr ${minutes} min` : `${hours} hr`;
+}
+
 function mediaIdentity(row) {
     const title = String(row.title || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
     return `${row.media_type}|${row.release_year ?? "?"}|${title}`;
@@ -285,8 +294,7 @@ async function openMediaDetails(row) {
     copy.append(title, meta, state);
     if (row.media_type === "movie" && row.progress_duration > 0) {
         const progress = document.createElement("p");
-        const percent = Math.min(100, Math.round((row.progress_watched || 0) / row.progress_duration * 100));
-        progress.textContent = `Watched ${percent}%`;
+        progress.textContent = `Watched up to ${formatWatchPosition(row.progress_watched || 0)}`;
         copy.append(progress);
     }
     heading.append(poster, copy);
