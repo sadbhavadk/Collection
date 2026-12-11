@@ -340,30 +340,37 @@ input:focus {
 
 .workspace-layout {
     display: grid;
-    grid-template-columns: minmax(230px, 285px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 36px;
+    gap: 0;
 }
 .workspace-layout.music-mode { grid-template-columns: minmax(0, 1fr); }
 .workspace-layout.music-mode > .music-view { grid-column: 1; }
 
-.workspace-layout > .import-card {
-    position: sticky;
-    top: 22px;
-    margin-top: 42px;
-    padding: 22px;
-}
-
 .workspace-layout > .collection-section {
     min-width: 0;
-    padding-top: 42px;
+    padding-top: 36px;
 }
 
-.workspace-layout .import-description { font-size: 13px; }
-.workspace-layout .import-actions { flex-direction: column; }
-.workspace-layout .import-actions button { width: 100%; }
-.workspace-layout .preview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.workspace-layout .preview-stats strong { font-size: 20px; }
+.import-drawer {
+    margin: 12px 0 64px;
+    border-top: 1px solid #333;
+}
+.import-drawer summary {
+    width: fit-content;
+    margin: 0 auto;
+    padding: 16px 22px;
+    color: #bbb;
+    cursor: pointer;
+    font-size: 13px;
+    list-style-position: inside;
+}
+.import-drawer summary:hover { color: #fff; }
+.import-drawer[open] summary { color: #a78bfa; }
+.import-drawer .import-card {
+    max-width: 760px;
+    margin: 8px auto 0;
+}
 
 .collection-section-heading {
     display: flex;
@@ -703,20 +710,108 @@ footer {
     .header-label { font-size: 9px; letter-spacing: 1px; }
     .theme-toggle { padding: 7px 9px; }
     .workspace-layout { grid-template-columns: 1fr; gap: 4px; }
-    .workspace-layout > .import-card { position: static; margin-top: 22px; }
     .workspace-layout > .collection-section { padding-top: 30px; }
-    .workspace-layout .import-actions { flex-direction: row; }
-    .workspace-layout .import-actions button { width: auto; flex: 1; }
     .music-form-grid { grid-template-columns: 1fr; }
     .music-controls { grid-template-columns: 1fr 1fr; }
     .music-item select { max-width: 112px; font-size: 11px; }
 }
 
 @media (min-width: 601px) and (max-width: 850px) {
-    .workspace-layout { grid-template-columns: 230px minmax(0, 1fr); gap: 24px; }
-    .workspace-layout > .import-card { padding: 18px; }
     .media-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 20px 12px; }
 }
+
+/* Requested dark palette: black canvas, charcoal surfaces, neon green and purple. */
+body[data-theme="dark"] {
+    background: #000000;
+    color: #f5f5f5;
+}
+body[data-theme="dark"]::before {
+    opacity: .16;
+    background-image:
+        radial-gradient(ellipse at 14% 8%, rgb(44 255 5 / 12%), transparent 34%),
+        radial-gradient(ellipse at 86% 78%, rgb(191 0 255 / 13%), transparent 38%),
+        radial-gradient(rgb(255 255 255 / 15%) .55px, transparent .7px);
+}
+body[data-theme="dark"] .auth-card,
+body[data-theme="dark"] .import-card,
+body[data-theme="dark"] .media-dialog,
+body[data-theme="dark"] .music-form,
+body[data-theme="dark"] .music-placeholder,
+body[data-theme="dark"] .import-preview,
+body[data-theme="dark"] input,
+body[data-theme="dark"] select,
+body[data-theme="dark"] .secondary-button,
+body[data-theme="dark"] .theme-toggle,
+body[data-theme="dark"] .music-item select {
+    background-color: #2d2d2d;
+}
+body[data-theme="dark"] .auth-card,
+body[data-theme="dark"] .import-card,
+body[data-theme="dark"] .media-dialog,
+body[data-theme="dark"] .music-form,
+body[data-theme="dark"] .music-placeholder {
+    border-color: #414141;
+}
+body[data-theme="dark"] .header,
+body[data-theme="dark"] .library-toolbar,
+body[data-theme="dark"] footer,
+body[data-theme="dark"] .import-drawer { border-color: #2d2d2d; }
+body[data-theme="dark"] .import-preview,
+body[data-theme="dark"] .collection-controls input,
+body[data-theme="dark"] .collection-controls select,
+body[data-theme="dark"] .music-form-grid input,
+body[data-theme="dark"] .music-form-actions select,
+body[data-theme="dark"] .music-controls input,
+body[data-theme="dark"] .music-controls select { background-color: #2d2d2d; }
+body[data-theme="dark"] .primary-button,
+body[data-theme="dark"] .auth-tabs button.selected,
+body[data-theme="dark"] .collection-tabs button.selected,
+body[data-theme="dark"] .eyebrow,
+body[data-theme="dark"] .header-label,
+body[data-theme="dark"] .message,
+body[data-theme="dark"] .preview-stats strong,
+body[data-theme="dark"] .music-mark,
+body[data-theme="dark"] .episode-state { color: #2cff05; }
+body[data-theme="dark"] .primary-button {
+    background: #2cff05;
+    color: #000;
+}
+body[data-theme="dark"] .primary-button:hover,
+body[data-theme="dark"] .secondary-button:hover,
+body[data-theme="dark"] .theme-toggle:hover { background: #bf00ff; color: #fff; }
+body[data-theme="dark"] .logo span,
+body[data-theme="dark"] .theme-toggle span,
+body[data-theme="dark"] .import-drawer[open] summary,
+body[data-theme="dark"] .detail-copy .detail-status,
+body[data-theme="dark"] .music-mark { color: #bf00ff; }
+body[data-theme="dark"] .collection-tabs button.selected { border-bottom-color: #2cff05; }
+body[data-theme="dark"] .status-badge { color: #bf00ff; }
+body[data-theme="dark"] input,
+body[data-theme="dark"] select { color: #f2f2f2; border-color: #484848; }
+body[data-theme="dark"] .collection-controls input:focus,
+body[data-theme="dark"] .collection-controls select:focus,
+body[data-theme="dark"] input:focus,
+body[data-theme="dark"] select:focus { border-color: #2cff05; }
+body[data-theme="dark"] .poster-fallback { background: #2d2d2d; }
+body[data-theme="dark"] .music-item { background: rgb(45 45 45 / 50%); }
+
+body[data-theme="light"] .eyebrow,
+body[data-theme="light"] .header-label,
+body[data-theme="light"] .message,
+body[data-theme="light"] .preview-stats strong,
+body[data-theme="light"] .music-mark { color: #6330a3; }
+body[data-theme="light"] .primary-button {
+    color: #101010;
+    background: #2cff05;
+}
+body[data-theme="light"] .primary-button:hover,
+body[data-theme="light"] .secondary-button:hover,
+body[data-theme="light"] .theme-toggle:hover { color: #fff; background: #bf00ff; }
+body[data-theme="light"] .logo span,
+body[data-theme="light"] .theme-toggle span,
+body[data-theme="light"] .status-badge { color: #8c18b5; }
+body[data-theme="light"] .collection-tabs button.selected { color: #6330a3; border-bottom-color: #6330a3; }
+body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }

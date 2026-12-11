@@ -41,7 +41,6 @@ const mediaTab = document.getElementById("media-tab");
 const musicTab = document.getElementById("music-tab");
 const mediaView = document.getElementById("media-view");
 const musicView = document.getElementById("music-view");
-const importCard = document.querySelector(".import-card");
 const workspaceLayout = document.querySelector(".workspace-layout");
 const themeToggle = document.getElementById("theme-toggle");
 const musicForm = document.getElementById("music-form");
@@ -81,7 +80,6 @@ function selectLibrarySection(section) {
     const showMusic = section === "music";
     mediaView.hidden = showMusic;
     musicView.hidden = !showMusic;
-    importCard.hidden = showMusic;
     workspaceLayout.classList.toggle("music-mode", showMusic);
     mediaTab.classList.toggle("selected", !showMusic);
     musicTab.classList.toggle("selected", showMusic);
@@ -720,7 +718,9 @@ function normalizeCinejoyExport(data) {
 
 function setImportMessage(message, isError = false) {
     importMessage.textContent = message;
-    importMessage.style.color = isError ? "#ff8585" : "#a78bfa";
+    importMessage.style.color = isError
+        ? "#ff8585"
+        : document.body.dataset.theme === "dark" ? "#2cff05" : "#6330a3";
 }
 
 chooseFileButton.addEventListener("click", () => {

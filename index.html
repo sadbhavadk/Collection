@@ -84,56 +84,6 @@
             </div>
 
             <div class="workspace-layout">
-            <!-- Cinejoy import -->
-            <aside class="import-card">
-                <p class="eyebrow">BRING YOUR LIBRARY WITH YOU</p>
-                <h2>Import Cinejoy backup</h2>
-                <p class="import-description">
-                    Add movies and shows from a Cinejoy JSON backup, including
-                    posters and viewing progress.
-                </p>
-
-                <input
-                    id="cinejoy-file"
-                    type="file"
-                    accept=".json,application/json"
-                    hidden
-                >
-
-                <div class="import-actions">
-                    <button id="choose-file-button" class="secondary-button"
-                        type="button">
-                        Choose JSON file
-                    </button>
-
-                    <button id="import-button" class="primary-button"
-                        type="button" disabled>
-                        Import library
-                    </button>
-                </div>
-
-                <p id="selected-file-name" class="file-name">
-                    No file selected.
-                </p>
-
-                <div id="import-preview" class="import-preview" hidden>
-                    <p class="preview-heading">Validated and ready to import</p>
-                    <div class="preview-stats">
-                        <div><strong id="preview-movies">0</strong><span>Movies</span></div>
-                        <div><strong id="preview-shows">0</strong><span>TV shows</span></div>
-                        <div><strong id="preview-seasons">0</strong><span>Seasons</span></div>
-                        <div><strong id="preview-episodes">0</strong><span>Episodes</span></div>
-                    </div>
-                    <p class="small-note">
-                        Reimporting the same provider backup updates matching
-                        records. Incomplete show exports are never marked fully
-                        watched automatically.
-                    </p>
-                </div>
-
-                <p id="import-message" class="message" aria-live="polite"></p>
-            </aside>
-
             <section id="media-view" class="collection-section" aria-labelledby="collection-title">
                 <div class="collection-section-heading">
                     <div>
@@ -220,6 +170,34 @@
                 </div>
             </section>
             </div>
+
+            <details id="import-drawer" class="import-drawer">
+                <summary>Import a backup</summary>
+                <aside class="import-card">
+                    <p class="eyebrow">BRING YOUR LIBRARY WITH YOU</p>
+                    <h2>Import Cinejoy backup</h2>
+                    <p class="import-description">
+                        Add movies and shows from a Cinejoy JSON backup, including posters and viewing progress.
+                    </p>
+                    <input id="cinejoy-file" type="file" accept=".json,application/json" hidden>
+                    <div class="import-actions">
+                        <button id="choose-file-button" class="secondary-button" type="button">Choose JSON file</button>
+                        <button id="import-button" class="primary-button" type="button" disabled>Import library</button>
+                    </div>
+                    <p id="selected-file-name" class="file-name">No file selected.</p>
+                    <div id="import-preview" class="import-preview" hidden>
+                        <p class="preview-heading">Validated and ready to import</p>
+                        <div class="preview-stats">
+                            <div><strong id="preview-movies">0</strong><span>Movies</span></div>
+                            <div><strong id="preview-shows">0</strong><span>TV shows</span></div>
+                            <div><strong id="preview-seasons">0</strong><span>Seasons</span></div>
+                            <div><strong id="preview-episodes">0</strong><span>Episodes</span></div>
+                        </div>
+                        <p class="small-note">Reimporting the same provider backup updates matching records. Incomplete show exports are never marked fully watched automatically.</p>
+                    </div>
+                    <p id="import-message" class="message" aria-live="polite"></p>
+                </aside>
+            </details>
 
             <dialog id="media-dialog" class="media-dialog" aria-labelledby="dialog-title">
                 <button id="dialog-close" class="dialog-close" type="button" aria-label="Close details">×</button>
