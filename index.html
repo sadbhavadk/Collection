@@ -12,7 +12,7 @@
     <header class="header">
         <a href="#" class="logo">collection<span>.</span></a>
         <div class="header-tools">
-            <button id="add-movie-button" class="primary-button add-movie-button" type="button" aria-label="Add movie" title="Add movie" hidden><span aria-hidden="true">+</span><span class="header-icon-label">Add movie</span></button>
+            <button id="add-movie-button" class="primary-button add-movie-button" type="button" aria-label="Add movie or series" title="Add movie or series" hidden><span aria-hidden="true">+</span><span class="header-icon-label">Add title</span></button>
             <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
                 <span aria-hidden="true">☼</span><span class="header-icon-label">Light</span>
             </button>
@@ -130,12 +130,23 @@
 
             <dialog id="add-movie-dialog" class="media-dialog add-movie-dialog" aria-labelledby="add-movie-title">
                 <button id="add-movie-close" class="dialog-close" type="button" aria-label="Close form">×</button>
-                <h2 id="add-movie-title">Add a movie</h2>
+                <h2 id="add-movie-title">Add a movie or series</h2>
                 <form id="add-movie-form" class="movie-form">
+                    <label for="manual-media-type">Type</label>
+                    <select id="manual-media-type" name="mediaType">
+                        <option value="movie">Movie</option>
+                        <option value="tv">TV series</option>
+                    </select>
                     <label for="movie-title-input">Title</label>
-                    <input id="movie-title-input" name="title" type="text" maxlength="200" required placeholder="Movie title">
-                    <label for="movie-watched-input">Watched up to (MM:SS)</label>
-                    <input id="movie-watched-input" name="watched" type="text" inputmode="numeric" pattern="[0-9]{1,4}:[0-5][0-9]" placeholder="00:00" value="00:00" required>
+                    <input id="movie-title-input" name="title" type="text" maxlength="200" required placeholder="Title">
+                    <div id="movie-progress-fields">
+                        <label for="movie-watched-input">Watched up to (MM:SS)</label>
+                        <input id="movie-watched-input" name="watched" type="text" inputmode="numeric" pattern="[0-9]{1,4}:[0-5][0-9]" placeholder="00:00" value="00:00" required>
+                    </div>
+                    <div id="series-progress-fields" class="movie-form-grid" hidden>
+                        <label for="series-season-input">Season<input id="series-season-input" name="season" type="number" min="1" step="1" placeholder="1"></label>
+                        <label for="series-episode-input">Episode<input id="series-episode-input" name="episode" type="number" min="1" step="1" placeholder="1"></label>
+                    </div>
                     <div class="metadata-search-row">
                         <button id="movie-search-button" class="secondary-button" type="button">Search movie details online</button>
                         <span class="small-note">Poster, release year and runtime are filled from the result you choose.</span>

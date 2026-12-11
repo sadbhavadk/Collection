@@ -776,6 +776,8 @@ body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
 .header-tools #logout-button:hover,
 .header-tools .theme-toggle:hover { color: #fff; background: #444; }
 .header-tools #logout-button:hover { color: #fff; background: #444; }
+.header-tools #logout-button { color: #fff; background: #a62626; border-color: #c54141; }
+.header-tools #logout-button:hover { color: #fff; background: #c83333; }
 @media (max-width: 600px) {
     .header-tools .theme-toggle,
     .header-tools #logout-button,

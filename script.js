@@ -43,6 +43,9 @@ const addMovieMessage = document.getElementById("add-movie-message");
 const addMovieClose = document.getElementById("add-movie-close");
 const movieSearchButton = document.getElementById("movie-search-button");
 const movieSearchResults = document.getElementById("movie-search-results");
+const manualMediaType = document.getElementById("manual-media-type");
+const manualMovieProgress = document.getElementById("movie-progress-fields");
+const manualSeriesProgress = document.getElementById("series-progress-fields");
 const themeToggle = document.getElementById("theme-toggle");
 
 let selectedImportData = null;
@@ -60,6 +63,22 @@ function applyTheme(theme) {
     themeToggle.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} theme`);
     themeToggle.setAttribute("aria-pressed", String(light));
     localStorage.setItem("collection-theme", selectedTheme);
+}
+
+function updateManualTypeFields() {
+    const isMovie = manualMediaType.value === "movie";
+    const isSeriesInProgress = !isMovie && document.getElementById("movie-status-input").value === "in_progress";
+    manualMovieProgress.hidden = !isMovie;
+    manualSeriesProgress.hidden = !isSeriesInProgress;
+    document.getElementById("movie-watched-input").required = isMovie;
+    document.getElementById("series-season-input").required = isSeriesInProgress;
+    document.getElementById("series-episode-input").required = isSeriesInProgress;
+    movieSearchButton.textContent = isMovie ? "Search movie details online" : "Search series details online";
+    document.getElementById("add-movie-title").textContent = isMovie ? "Add a movie" : "Add a series";
+    addMovieForm.querySelector("button[type=submit]").textContent = isMovie ? "Save movie" : "Save series";
+    document.querySelector("#add-movie-form .metadata-search-row .small-note").textContent = isMovie
+        ? "Poster, release year and runtime are filled from the result you choose."
+        : "Poster and release year are filled from the series result you choose.";
 }
 
 applyTheme(localStorage.getItem("collection-theme") || "dark");
@@ -277,7 +296,7 @@ function renderCollection() {
     collectionEmpty.querySelector("h3").textContent = collectionRows.length
         ? "No matching titles" : "Your collection is empty";
     collectionEmpty.querySelector("p").textContent = collectionRows.length
-        ? "Try changing the search or filters." : "Add a movie or import a backup to get started.";
+        ? "Try changing the search or filters." : "Add a movie or series, or import a backup to get started.";
 
     for (const row of rows) {
         const button = document.createElement("button");
@@ -491,10 +510,19 @@ mediaDialog.addEventListener("click", event => {
 addMovieButton.addEventListener("click", () => {
     addMovieMessage.textContent = "";
     movieSearchResults.replaceChildren();
+    updateManualTypeFields();
     addMovieDialog.showModal();
     document.getElementById("movie-title-input").focus();
 });
 addMovieClose.addEventListener("click", () => addMovieDialog.close());
+manualMediaType.addEventListener("change", updateManualTypeFields);
+manualMediaType.addEventListener("change", () => {
+    movieSearchResults.replaceChildren();
+    for (const fieldId of ["movie-year-input", "movie-poster-input", "movie-duration-input"]) {
+        document.getElementById(fieldId).value = "";
+    }
+});
+document.getElementById("movie-status-input").addEventListener("change", updateManualTypeFields);
 
 function wikidataClaim(entity, property) {
     return entity.claims?.[property]?.[0]?.mainsnak?.datavalue?.value;
@@ -518,10 +546,13 @@ movieSearchButton.addEventListener("click", async () => {
         if (!searchResponse.ok) throw new Error("The online search is unavailable right now.");
         const searchData = await searchResponse.json();
         const allCandidates = (searchData.search || []).filter(item => item.id && item.label);
-        const filmCandidates = allCandidates.filter(item => /\b(film|movie|motion picture|feature film|short film)\b/i.test(item.description || ""));
-        const candidates = filmCandidates.length ? filmCandidates : allCandidates;
+        const descriptionPattern = manualMediaType.value === "movie"
+            ? /\b(film|movie|motion picture|feature film|short film)\b/i
+            : /\b(television|tv|series|sitcom|miniseries)\b/i;
+        const matchingCandidates = allCandidates.filter(item => descriptionPattern.test(item.description || ""));
+        const candidates = matchingCandidates.length ? matchingCandidates : allCandidates;
         if (!candidates.length) {
-            addMovieMessage.textContent = "No online matches found. You can still save the movie by name.";
+            addMovieMessage.textContent = `No online matches found. You can still save the ${manualMediaType.value === "movie" ? "movie" : "series"} by name.`;
             return;
         }
 
@@ -582,7 +613,7 @@ movieSearchButton.addEventListener("click", async () => {
             movieSearchResults.append(option);
         }
     } catch (error) {
-        addMovieMessage.textContent = `${error.message} You can still save the movie by name.`;
+        addMovieMessage.textContent = `${error.message} You can still save it by name.`;
     } finally {
         movieSearchButton.disabled = false;
     }
@@ -621,17 +652,19 @@ addMovieForm.addEventListener("submit", async event => {
     addMovieMessage.textContent = "";
 
     const title = document.getElementById("movie-title-input").value.trim();
+    const mediaType = manualMediaType.value;
+    const isMovie = mediaType === "movie";
     if (!title) {
-        addMovieMessage.textContent = "Enter a movie title.";
+        addMovieMessage.textContent = "Enter a title.";
         return;
     }
     const yearValue = document.getElementById("movie-year-input").value;
     const releaseYear = yearValue ? Number(yearValue) : null;
     const normalizedTitle = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
-    if (collectionRows.some(row => row.media_type === "movie" &&
+    if (collectionRows.some(row => row.media_type === mediaType &&
         normalizedTitle(row.title) === normalizedTitle(title) &&
         (releaseYear === null || row.release_year === null || row.release_year === releaseYear))) {
-        addMovieMessage.textContent = `“${title}” is already in your movie list.`;
+        addMovieMessage.textContent = `“${title}” is already in your ${isMovie ? "movie" : "series"} list.`;
         return;
     }
 
@@ -650,10 +683,12 @@ addMovieForm.addEventListener("submit", async event => {
 
     const watchedValue = document.getElementById("movie-watched-input").value;
     const durationValue = document.getElementById("movie-duration-input").value;
-    const durationMinutes = durationValue === "" ? null : Number(durationValue);
-    const watchedSeconds = parseClock(watchedValue);
+    const durationMinutes = isMovie && durationValue !== "" ? Number(durationValue) : null;
+    const watchedSeconds = isMovie ? parseClock(watchedValue) : null;
+    const seasonNumber = isMovie ? null : Number(document.getElementById("series-season-input").value);
+    const episodeNumber = isMovie ? null : Number(document.getElementById("series-episode-input").value);
     if ((durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes < 1)) ||
-        watchedSeconds === null ||
+        (isMovie && watchedSeconds === null) ||
         (durationMinutes !== null && watchedSeconds > durationMinutes * 60)) {
         addMovieMessage.textContent = "Enter watch time as minutes:seconds (for example 12:45), within the movie length.";
         return;
@@ -662,9 +697,14 @@ addMovieForm.addEventListener("submit", async event => {
         addMovieMessage.textContent = "Enter a valid release year.";
         return;
     }
+    const watchStatus = document.getElementById("movie-status-input").value;
+    if (!isMovie && watchStatus === "in_progress" &&
+        (!Number.isInteger(seasonNumber) || seasonNumber < 1 || !Number.isInteger(episodeNumber) || episodeNumber < 1)) {
+        addMovieMessage.textContent = "Choose the season and episode you are currently watching.";
+        return;
+    }
 
     const durationSeconds = durationMinutes === null ? null : durationMinutes * 60;
-    const watchStatus = document.getElementById("movie-status-input").value;
 
     const submitButton = addMovieForm.querySelector("button[type=submit]");
     submitButton.disabled = true;
@@ -676,16 +716,42 @@ addMovieForm.addEventListener("submit", async event => {
             user_id: authData.user.id,
             source_id: null,
             title,
-            media_type: "movie",
+            media_type: mediaType,
             release_year: releaseYear,
             poster_path: posterPath,
             watch_status: watchStatus,
             progress_duration: durationSeconds,
-            progress_watched: watchedSeconds
+            progress_watched: isMovie ? watchedSeconds : null
         }).select("id,title,media_type,release_year,poster_path,backdrop_path,watch_status,progress_duration,progress_watched,source_id").single();
         if (error) {
-            if (error.code === "23505") throw new Error(`“${title}” is already in your movie list.`);
-            throw new Error(`Could not save the movie: ${error.message}`);
+            if (error.code === "23505") throw new Error(`“${title}” is already in your ${isMovie ? "movie" : "series"} list.`);
+            throw new Error(`Could not save the ${isMovie ? "movie" : "series"}: ${error.message}`);
+        }
+
+        if (!isMovie && watchStatus === "in_progress") {
+            const { error: seasonError } = await supabaseClient.from("seasons").insert({
+                media_id: data.id,
+                season_number: seasonNumber,
+                title: `Season ${seasonNumber}`
+            });
+            if (seasonError) {
+                await supabaseClient.from("media").delete().eq("id", data.id);
+                throw new Error(`Could not save the series season: ${seasonError.message}`);
+            }
+            const { error: episodeError } = await supabaseClient.from("episodes").insert({
+                media_id: data.id,
+                season_number: seasonNumber,
+                episode_number: episodeNumber,
+                title: null,
+                watched: false,
+                progress_duration: null,
+                progress_watched: 1
+            });
+            if (episodeError) {
+                await supabaseClient.from("seasons").delete().eq("media_id", data.id);
+                await supabaseClient.from("media").delete().eq("id", data.id);
+                throw new Error(`Could not save the current episode: ${episodeError.message}`);
+            }
         }
 
         collectionRows.push(data);
@@ -696,6 +762,7 @@ addMovieForm.addEventListener("submit", async event => {
         collectionMessage.textContent = `Added “${title}” to your collection.`;
         collectionMessage.hidden = false;
         addMovieForm.reset();
+        updateManualTypeFields();
         addMovieDialog.close();
     } catch (error) {
         addMovieMessage.textContent = error.message;
