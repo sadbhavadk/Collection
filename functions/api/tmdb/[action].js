@@ -14,13 +14,10 @@ async function requestTmdb(path, params, env) {
         if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
     }
     const headers = { Accept: "application/json" };
-    if (env.TMDB_API_READ_ACCESS_TOKEN) {
-        headers.Authorization = `Bearer ${env.TMDB_API_READ_ACCESS_TOKEN}`;
-    } else if (env.TMDB_API_KEY) {
-        url.searchParams.set("api_key", env.TMDB_API_KEY);
-    } else {
+    if (!env.TMDB_API_READ_ACCESS_TOKEN) {
         return { notConfigured: true };
     }
+    headers.Authorization = `Bearer ${env.TMDB_API_READ_ACCESS_TOKEN}`;
 
     const response = await fetch(url, { headers });
     if (!response.ok) throw new Error(`TMDb returned ${response.status}.`);
