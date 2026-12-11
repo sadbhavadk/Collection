@@ -76,14 +76,12 @@
             </div>
 
             <div class="library-toolbar">
-                <nav class="collection-tabs" aria-label="Library sections">
-                    <button id="media-tab" class="selected" type="button" aria-current="page">Movies &amp; TV</button>
-                    <button id="music-tab" type="button">Music</button>
-                </nav>
+                <div class="collection-tabs">
+                    <button class="selected" type="button" aria-current="page">Movies &amp; TV</button>
+                </div>
                 <span id="user-email" class="user-email"></span>
             </div>
 
-            <div class="workspace-layout">
             <section id="media-view" class="collection-section" aria-labelledby="collection-title">
                 <div class="collection-section-heading">
                     <div>
@@ -122,55 +120,6 @@
                     <p>Try changing the search or filters.</p>
                 </div>
             </section>
-            <section id="music-view" class="collection-section music-view" aria-labelledby="music-title" hidden>
-                <div class="collection-section-heading">
-                    <div>
-                        <p class="eyebrow">YOUR LIBRARY</p>
-                        <h2 id="music-title">Music</h2>
-                    </div>
-                    <p id="music-count" class="collection-count" aria-live="polite"></p>
-                </div>
-                <form id="music-form" class="music-form">
-                    <h3>Add a song</h3>
-                    <div class="music-form-grid">
-                        <label>Song title<input id="song-title" name="title" required maxlength="200" placeholder="Song title"></label>
-                        <label>Artist<input id="song-artist" name="artist" required maxlength="200" placeholder="Artist name"></label>
-                        <label>Album<input id="song-album" name="album" maxlength="200" placeholder="Album (optional)"></label>
-                        <label>Year<input id="song-year" name="year" type="number" min="1800" max="3000" placeholder="Release year"></label>
-                        <label>Artwork URL<input id="song-artwork" name="artwork" type="url" placeholder="https://…"></label>
-                        <label>Duration (minutes)<input id="song-duration" name="duration" type="number" min="1" max="1000" placeholder="Optional"></label>
-                    </div>
-                    <div class="music-form-actions">
-                        <label class="status-select-label">Listen status
-                            <select id="song-status" name="status">
-                                <option value="to_listen">To listen</option>
-                                <option value="in_progress">In progress</option>
-                                <option value="listened">Listened</option>
-                            </select>
-                        </label>
-                        <button class="primary-button" type="submit">Add song</button>
-                    </div>
-                    <p id="music-message" class="message" aria-live="polite"></p>
-                </form>
-                <div class="music-controls">
-                    <label class="search-field"><span class="visually-hidden">Search songs</span><input id="music-search" type="search" placeholder="Search songs or artists"></label>
-                    <label class="filter-field"><span class="visually-hidden">Filter songs by listen status</span>
-                        <select id="music-status-filter">
-                            <option value="all">All statuses</option>
-                            <option value="to_listen">To listen</option>
-                            <option value="in_progress">In progress</option>
-                            <option value="listened">Listened</option>
-                        </select>
-                    </label>
-                </div>
-                <div id="music-grid" class="music-grid"></div>
-                <div id="music-empty" class="collection-empty" hidden>
-                    <h3>Your music list is empty</h3>
-                    <p>Add a song above to start your collection.</p>
-                </div>
-            </section>
-            </div>
-
             <details id="import-drawer" class="import-drawer">
                 <summary>Import a backup</summary>
                 <aside class="import-card">

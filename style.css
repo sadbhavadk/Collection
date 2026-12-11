@@ -338,16 +338,7 @@ input:focus {
     padding: 42px 0 70px;
 }
 
-.workspace-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 0;
-}
-.workspace-layout.music-mode { grid-template-columns: minmax(0, 1fr); }
-.workspace-layout.music-mode > .music-view { grid-column: 1; }
-
-.workspace-layout > .collection-section {
+.collection-section {
     min-width: 0;
     padding-top: 36px;
 }
@@ -500,50 +491,6 @@ input:focus {
 .collection-empty h3 { margin: 0 0 8px; color: #eee; }
 .collection-empty p { margin: 0; font-size: 13px; }
 
-.music-form {
-    margin: 0 0 26px;
-    padding: 20px;
-    background: #1c1c1c;
-    border: 1px solid #303030;
-    border-radius: 10px;
-}
-.music-form h3 { margin: 0 0 16px; font-size: 16px; }
-.music-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.music-form-grid label, .status-select-label { color: #aaa; font-size: 12px; }
-.music-form-grid input, .music-form-actions select {
-    display: block;
-    width: 100%;
-    height: 42px;
-    margin: 6px 0 0;
-    padding: 0 11px;
-    color: #eee;
-    background: #141414;
-    border: 1px solid #383838;
-    border-radius: 6px;
-}
-.music-form-actions { display: flex; align-items: end; gap: 14px; margin-top: 14px; }
-.music-form-actions .primary-button { margin: 0; }
-.music-form-actions .status-select-label { flex: 1; max-width: 220px; }
-.music-form .message { margin-bottom: 0; }
-.music-controls { display: grid; grid-template-columns: minmax(180px, 1fr) 180px; gap: 10px; margin-bottom: 18px; }
-.music-controls input, .music-controls select {
-    width: 100%; height: 44px; margin: 0; padding: 0 12px; color: #eee;
-    background: #1c1c1c; border: 1px solid #333; border-radius: 6px;
-}
-.music-grid { display: grid; gap: 8px; }
-.music-item {
-    display: flex; align-items: center; gap: 14px; padding: 11px;
-    color: inherit; background: rgb(255 255 255 / 2%); border: 1px solid transparent;
-    border-radius: 8px; text-align: left;
-}
-.music-art { width: 54px; height: 54px; flex: 0 0 auto; object-fit: cover; border-radius: 5px; background: #29252f; }
-.music-art-fallback { display: grid; place-items: center; color: #c5afff; font-size: 23px; }
-.music-item-copy { min-width: 0; flex: 1; }
-.music-item-copy h3 { overflow: hidden; margin: 0 0 4px; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.music-item-copy p { margin: 0; color: #888; font-size: 12px; }
-.music-item select { width: auto; max-width: 130px; margin: 0; padding: 8px; color: #ddd; background: #222; border: 1px solid #383838; border-radius: 5px; }
-.music-placeholder { padding: 30px; color: #aaa; background: #1c1c1c; border: 1px solid #303030; border-radius: 10px; }
-.music-mark { display: block; margin-bottom: 10px; color: #a78bfa; font-size: 34px; }
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -625,29 +572,18 @@ body[data-theme="light"] .small-note,
 body[data-theme="light"] footer { color: #746f7e; }
 body[data-theme="light"] .auth-card,
 body[data-theme="light"] .import-card,
-body[data-theme="light"] .media-dialog,
-body[data-theme="light"] .music-form,
-body[data-theme="light"] .music-placeholder { background: #fff; border-color: #e1deea; }
+body[data-theme="light"] .media-dialog { background: #fff; border-color: #e1deea; }
 body[data-theme="light"] input,
 body[data-theme="light"] .import-preview,
 body[data-theme="light"] .collection-controls input,
-body[data-theme="light"] .collection-controls select,
-body[data-theme="light"] .music-form-grid input,
-body[data-theme="light"] .music-form-actions select,
-body[data-theme="light"] .music-controls input,
-body[data-theme="light"] .music-controls select { color: #302c39; background: #faf9fc; border-color: #ddd9e5; }
+body[data-theme="light"] .collection-controls select { color: #302c39; background: #faf9fc; border-color: #ddd9e5; }
 body[data-theme="light"] .secondary-button,
 body[data-theme="light"] .theme-toggle { color: #373241; background: #ece9f2; border-color: #ded9e8; }
 body[data-theme="light"] .theme-toggle span { color: #7253b5; }
 body[data-theme="light"] .auth-tabs { border-color: #e1deea; }
 body[data-theme="light"] .auth-tabs button { color: #716c7a; }
 body[data-theme="light"] .auth-tabs button.selected { color: #282532; }
-body[data-theme="light"] form label,
-body[data-theme="light"] .music-form-grid label,
-body[data-theme="light"] .status-select-label { color: #625d6c; }
-body[data-theme="light"] .music-item { background: rgb(255 255 255 / 72%); border-color: #e9e6ef; }
-body[data-theme="light"] .music-item-copy p { color: #746f7e; }
-body[data-theme="light"] .music-item select { color: #302c39; background: #faf9fc; border-color: #ddd9e5; }
+body[data-theme="light"] form label { color: #625d6c; }
 body[data-theme="light"] .detail-copy p,
 body[data-theme="light"] .episode-list li { color: #625d6c; }
 body[data-theme="light"] .season-list details { border-color: #e1deea; }
@@ -709,11 +645,6 @@ footer {
     .header-tools { gap: 10px; }
     .header-label { font-size: 9px; letter-spacing: 1px; }
     .theme-toggle { padding: 7px 9px; }
-    .workspace-layout { grid-template-columns: 1fr; gap: 4px; }
-    .workspace-layout > .collection-section { padding-top: 30px; }
-    .music-form-grid { grid-template-columns: 1fr; }
-    .music-controls { grid-template-columns: 1fr 1fr; }
-    .music-item select { max-width: 112px; font-size: 11px; }
 }
 
 @media (min-width: 601px) and (max-width: 850px) {
@@ -735,21 +666,16 @@ body[data-theme="dark"]::before {
 body[data-theme="dark"] .auth-card,
 body[data-theme="dark"] .import-card,
 body[data-theme="dark"] .media-dialog,
-body[data-theme="dark"] .music-form,
-body[data-theme="dark"] .music-placeholder,
 body[data-theme="dark"] .import-preview,
 body[data-theme="dark"] input,
 body[data-theme="dark"] select,
 body[data-theme="dark"] .secondary-button,
-body[data-theme="dark"] .theme-toggle,
-body[data-theme="dark"] .music-item select {
+body[data-theme="dark"] .theme-toggle {
     background-color: #2d2d2d;
 }
 body[data-theme="dark"] .auth-card,
 body[data-theme="dark"] .import-card,
-body[data-theme="dark"] .media-dialog,
-body[data-theme="dark"] .music-form,
-body[data-theme="dark"] .music-placeholder {
+body[data-theme="dark"] .media-dialog {
     border-color: #414141;
 }
 body[data-theme="dark"] .header,
@@ -758,11 +684,7 @@ body[data-theme="dark"] footer,
 body[data-theme="dark"] .import-drawer { border-color: #2d2d2d; }
 body[data-theme="dark"] .import-preview,
 body[data-theme="dark"] .collection-controls input,
-body[data-theme="dark"] .collection-controls select,
-body[data-theme="dark"] .music-form-grid input,
-body[data-theme="dark"] .music-form-actions select,
-body[data-theme="dark"] .music-controls input,
-body[data-theme="dark"] .music-controls select { background-color: #2d2d2d; }
+body[data-theme="dark"] .collection-controls select { background-color: #2d2d2d; }
 body[data-theme="dark"] .primary-button,
 body[data-theme="dark"] .auth-tabs button.selected,
 body[data-theme="dark"] .collection-tabs button.selected,
@@ -770,7 +692,6 @@ body[data-theme="dark"] .eyebrow,
 body[data-theme="dark"] .header-label,
 body[data-theme="dark"] .message,
 body[data-theme="dark"] .preview-stats strong,
-body[data-theme="dark"] .music-mark,
 body[data-theme="dark"] .episode-state { color: #2cff05; }
 body[data-theme="dark"] .primary-button {
     background: #2cff05;
@@ -782,8 +703,7 @@ body[data-theme="dark"] .theme-toggle:hover { background: #bf00ff; color: #fff; 
 body[data-theme="dark"] .logo span,
 body[data-theme="dark"] .theme-toggle span,
 body[data-theme="dark"] .import-drawer[open] summary,
-body[data-theme="dark"] .detail-copy .detail-status,
-body[data-theme="dark"] .music-mark { color: #bf00ff; }
+body[data-theme="dark"] .detail-copy .detail-status { color: #bf00ff; }
 body[data-theme="dark"] .collection-tabs button.selected { border-bottom-color: #2cff05; }
 body[data-theme="dark"] .status-badge { color: #bf00ff; }
 body[data-theme="dark"] input,
@@ -793,13 +713,11 @@ body[data-theme="dark"] .collection-controls select:focus,
 body[data-theme="dark"] input:focus,
 body[data-theme="dark"] select:focus { border-color: #2cff05; }
 body[data-theme="dark"] .poster-fallback { background: #2d2d2d; }
-body[data-theme="dark"] .music-item { background: rgb(45 45 45 / 50%); }
 
 body[data-theme="light"] .eyebrow,
 body[data-theme="light"] .header-label,
 body[data-theme="light"] .message,
-body[data-theme="light"] .preview-stats strong,
-body[data-theme="light"] .music-mark { color: #6330a3; }
+body[data-theme="light"] .preview-stats strong { color: #6330a3; }
 body[data-theme="light"] .primary-button {
     color: #101010;
     background: #2cff05;
