@@ -482,6 +482,54 @@ async function openMediaDetails(row) {
     state.dataset.status = row.watch_status;
     state.textContent = statusLabel(row.watch_status);
     copy.append(title, meta, state);
+    if (row.watch_status === "in_progress") {
+        const statusActions = document.createElement("div");
+        statusActions.className = "status-actions";
+        const statusMessage = document.createElement("p");
+        statusMessage.className = "message";
+        statusMessage.setAttribute("aria-live", "polite");
+
+        for (const [nextStatus, label] of [["watched", "Mark watched"], ["to_watch", "Move to To watch"]]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "secondary-button";
+            button.textContent = label;
+            button.addEventListener("click", async () => {
+                statusActions.querySelectorAll("button").forEach(action => { action.disabled = true; });
+                statusMessage.textContent = "Updating status…";
+                const ids = row.mediaIds || [row.id];
+                const update = { watch_status: nextStatus };
+                if (row.media_type === "movie") {
+                    if (nextStatus === "watched" && row.progress_duration > 0) {
+                        update.progress_watched = row.progress_duration;
+                    } else if (nextStatus === "to_watch") {
+                        update.progress_watched = 0;
+                    }
+                }
+                try {
+                    const { data, error } = await supabaseClient
+                        .from("media")
+                        .update(update)
+                        .in("id", ids)
+                        .select("id");
+                    if (error) throw error;
+                    if ((data || []).length !== ids.length) throw new Error("No matching titles were updated. Check your account access and try again.");
+
+                    const idSet = new Set(ids);
+                    collectionRows = collectionRows.map(item => idSet.has(item.id) ? { ...item, ...update } : item);
+                    Object.assign(row, update);
+                    renderCollection();
+                    await openMediaDetails(row);
+                } catch (error) {
+                    statusMessage.textContent = `Could not update status: ${error.message}`;
+                    statusActions.querySelectorAll("button").forEach(action => { action.disabled = false; });
+                }
+            });
+            statusActions.append(button);
+        }
+        statusActions.append(statusMessage);
+        copy.append(statusActions);
+    }
     if (row.media_type === "movie" && row.watch_status === "in_progress" && row.progress_duration > 0) {
         const progress = document.createElement("progress");
         progress.className = "movie-progress";
@@ -489,7 +537,7 @@ async function openMediaDetails(row) {
         progress.value = Math.min(row.progress_duration, Math.max(0, row.progress_watched || 0));
         progress.setAttribute("aria-label", "Movie watch progress");
         copy.append(progress);
-    } else if (row.media_type === "movie" && row.progress_watched > 0) {
+    } else if (row.media_type === "movie" && row.watch_status === "in_progress" && row.progress_watched > 0) {
         const watchedTo = document.createElement("p");
         watchedTo.className = "detail-progress-time";
         watchedTo.textContent = `Watched up to ${formatWatchTime(row.progress_watched)}`;

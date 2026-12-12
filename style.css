@@ -539,6 +539,9 @@ input:focus {
 .detail-copy h2 { margin: 6px 0 8px; font-size: 26px; }
 .detail-copy p { color: #aaa; line-height: 1.6; }
 .detail-copy .detail-status { color: #c4afff; }
+.status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.status-actions .secondary-button { padding: 8px 11px; font-size: 12px; }
+.status-actions .message { flex-basis: 100%; margin: 0; }
 .edit-watch-time-form { max-width: 260px; margin-top: 14px; gap: 6px; }
 .edit-watch-time-form label { color: #bbb; font-size: 12px; }
 .edit-watch-time-form input { margin: 0; padding: 9px 10px; }
