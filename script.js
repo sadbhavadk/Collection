@@ -482,14 +482,17 @@ async function openMediaDetails(row) {
     state.dataset.status = row.watch_status;
     state.textContent = statusLabel(row.watch_status);
     copy.append(title, meta, state);
-    if (row.watch_status === "in_progress") {
+    const statusTransitions = row.watch_status === "in_progress"
+        ? [["watched", "Mark watched"], ["to_watch", "Move to To watch"]]
+        : [["in_progress", row.watch_status === "watched" ? "Mark in progress" : "Start watching"]];
+    if (statusTransitions.length) {
         const statusActions = document.createElement("div");
         statusActions.className = "status-actions";
         const statusMessage = document.createElement("p");
         statusMessage.className = "message";
         statusMessage.setAttribute("aria-live", "polite");
 
-        for (const [nextStatus, label] of [["watched", "Mark watched"], ["to_watch", "Move to To watch"]]) {
+        for (const [nextStatus, label] of statusTransitions) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "secondary-button";
@@ -500,7 +503,9 @@ async function openMediaDetails(row) {
                 const ids = row.mediaIds || [row.id];
                 const update = { watch_status: nextStatus };
                 if (row.media_type === "movie") {
-                    if (nextStatus === "watched" && row.progress_duration > 0) {
+                    if (nextStatus === "in_progress") {
+                        update.progress_watched = 0;
+                    } else if (nextStatus === "watched" && row.progress_duration > 0) {
                         update.progress_watched = row.progress_duration;
                     } else if (nextStatus === "to_watch") {
                         update.progress_watched = 0;
