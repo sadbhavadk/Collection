@@ -555,7 +555,7 @@ async function openMediaDetails(row) {
         editLabel.textContent = "Watched up to (MM:SS)";
         const editInput = document.createElement("input");
         editInput.type = "text";
-        editInput.inputMode = "numeric";
+        editInput.inputMode = "text";
         editInput.pattern = "[0-9]{1,4}:[0-5][0-9]";
         editInput.placeholder = "00:00";
         editInput.value = formatClock(row.progress_watched);
