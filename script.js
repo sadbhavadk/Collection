@@ -72,6 +72,7 @@ function updateManualTypeFields() {
     const isSeriesInProgress = !isMovie && document.getElementById("movie-status-input").value === "in_progress";
     manualMovieProgress.hidden = !isMovie;
     manualSeriesProgress.hidden = !isSeriesInProgress;
+    document.getElementById("series-progress-hint").hidden = isMovie || isSeriesInProgress;
     document.getElementById("movie-watched-input").required = isMovie;
     document.getElementById("series-season-input").required = isSeriesInProgress;
     document.getElementById("series-episode-input").required = isSeriesInProgress;

@@ -153,6 +153,13 @@
                     </select>
                     <label for="movie-title-input">Title</label>
                     <input id="movie-title-input" name="title" type="text" maxlength="200" required placeholder="Title">
+                    <label for="movie-status-input">Status</label>
+                    <select id="movie-status-input" name="status">
+                        <option value="to_watch">To watch</option>
+                        <option value="in_progress">In progress</option>
+                        <option value="watched">Watched</option>
+                    </select>
+                    <p id="series-progress-hint" class="small-note" hidden>Choose In progress to enter your current season and episode.</p>
                     <div id="movie-progress-fields">
                         <label for="movie-watched-input">Watched up to (MM:SS)</label>
                         <input id="movie-watched-input" name="watched" type="text" inputmode="text" pattern="[0-9]{1,4}:[0-5][0-9]" placeholder="00:00" value="00:00" required>
@@ -170,12 +177,6 @@
                     <input id="movie-poster-input" name="poster" type="hidden">
                     <input id="movie-backdrop-input" name="backdrop" type="hidden">
                     <input id="movie-duration-input" name="duration" type="hidden">
-                    <label for="movie-status-input">Status</label>
-                    <select id="movie-status-input" name="status">
-                        <option value="to_watch">To watch</option>
-                        <option value="in_progress">In progress</option>
-                        <option value="watched">Watched</option>
-                    </select>
 
                     <p id="add-movie-message" class="message" aria-live="polite"></p>
                     <button class="primary-button" type="submit">Save movie</button>
