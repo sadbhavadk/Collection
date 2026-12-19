@@ -346,8 +346,8 @@ input:focus {
 .recent-movie-card h3 { overflow: hidden; margin: 8px 0 3px; font-size: 13px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .recent-movie-release { margin: 0; color: #999; font-size: 11px; }
 .recent-movie-rating { display: inline-block; margin-top: 5px; color: #ffb24d; font-size: 11px; }
-.watched-stats { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 26px; margin: -16px 0 26px; }
-.watched-stat { display: grid; gap: 4px; }
+.watched-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; margin: -16px 0 26px; }
+.watched-stat { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .watched-stat strong { color: #2cff05; font-size: 21px; line-height: 1; }
 .watched-stat span { color: #aaa; font-size: 12px; }
 
