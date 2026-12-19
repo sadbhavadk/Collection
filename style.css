@@ -507,7 +507,7 @@ input:focus {
 .movie-progress-fields .movie-form-grid { margin-top: 14px; }
 .movie-form .message { margin: 0; }
 .movie-form .primary-button { margin-top: 8px; }
-.metadata-search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0; }
+.metadata-search-row { display: grid; gap: 8px; margin: 4px 0; }
 .metadata-search-row .small-note { margin: 0; }
 .movie-search-results { display: grid; gap: 8px; }
 .movie-search-result { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; color: #f5f5f5; text-align: left; background: #2d2d2d; border: 1px solid #484848; border-radius: 8px; cursor: pointer; }
@@ -817,4 +817,30 @@ body[data-theme="light"] .import-drawer { border-color: #dedbe6; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Make online title lookup easy to spot while keeping its surface transparent. */
+.metadata-search-row #movie-search-button {
+    width: 100%;
+    min-height: 48px;
+    color: #2cff05;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+.metadata-search-row #movie-search-button:hover:not(:disabled) {
+    color: #2cff05;
+    background: transparent;
+    box-shadow: 0 0 0 3px rgb(44 255 5 / 16%);
+}
+.metadata-search-row #movie-search-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+body[data-theme="light"] .metadata-search-row #movie-search-button,
+body[data-theme="light"] .metadata-search-row #movie-search-button:hover:not(:disabled) {
+    color: #286c18;
+    background: transparent;
 }
