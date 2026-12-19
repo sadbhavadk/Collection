@@ -370,6 +370,109 @@ async function tmdbRequest(path) {
     return data;
 }
 
+function appendTmdbDetail(grid, label, value) {
+    if (value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length)) return;
+    const item = document.createElement("div");
+    item.className = "tmdb-detail-item";
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const description = document.createElement("dd");
+    description.textContent = Array.isArray(value) ? value.join(", ") : String(value);
+    item.append(term, description);
+    grid.append(item);
+}
+
+function renderTmdbDetails(section, details) {
+    section.replaceChildren();
+    const heading = document.createElement("h3");
+    heading.textContent = details.media_type === "tv" ? "Series details from TMDb" : "Movie details from TMDb";
+    section.append(heading);
+
+    if (details.tagline) {
+        const tagline = document.createElement("p");
+        tagline.className = "tmdb-tagline";
+        tagline.textContent = details.tagline;
+        section.append(tagline);
+    }
+    if (details.overview) {
+        const overview = document.createElement("p");
+        overview.className = "tmdb-overview";
+        overview.textContent = details.overview;
+        section.append(overview);
+    }
+
+    const date = value => value
+        ? new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })
+        : null;
+    const money = value => value > 0
+        ? new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value)
+        : null;
+    const grid = document.createElement("dl");
+    grid.className = "tmdb-detail-grid";
+    appendTmdbDetail(grid, "Genres", details.genres);
+    appendTmdbDetail(grid, details.media_type === "tv" ? "First aired" : "Release date", date(details.release_date));
+    appendTmdbDetail(grid, "Last aired", date(details.last_release_date));
+    appendTmdbDetail(grid, "Runtime", details.duration ? `${details.duration} minutes` : null);
+    appendTmdbDetail(grid, "Episode length", details.episode_runtimes?.length ? `${details.episode_runtimes.join(", ")} minutes` : null);
+    appendTmdbDetail(grid, "Rating", details.rating ? `${details.rating.toFixed(1)} / 10${details.vote_count ? ` (${details.vote_count.toLocaleString()} votes)` : ""}` : null);
+    appendTmdbDetail(grid, "Certification", details.certification);
+    appendTmdbDetail(grid, "Status", details.status);
+    appendTmdbDetail(grid, "Original title", details.original_title);
+    appendTmdbDetail(grid, "Original language", details.original_language?.toUpperCase());
+    appendTmdbDetail(grid, "Spoken languages", details.spoken_languages);
+    appendTmdbDetail(grid, details.media_type === "tv" ? "Creators" : "Director", details.media_type === "tv" ? details.creators : details.directors);
+    appendTmdbDetail(grid, "Writers", details.writers);
+    appendTmdbDetail(grid, "Cast", details.cast?.map(person => person.character ? `${person.name} as ${person.character}` : person.name));
+    appendTmdbDetail(grid, "Production companies", details.production_companies);
+    appendTmdbDetail(grid, "Production countries", details.production_countries);
+    appendTmdbDetail(grid, "Budget", money(details.budget));
+    appendTmdbDetail(grid, "Revenue", money(details.revenue));
+    appendTmdbDetail(grid, "Popularity", details.popularity ? details.popularity.toFixed(1) : null);
+    appendTmdbDetail(grid, "Networks", details.networks);
+    appendTmdbDetail(grid, "Seasons", details.season_count);
+    appendTmdbDetail(grid, "Episodes", details.episode_count);
+    appendTmdbDetail(grid, "Keywords", details.keywords);
+    section.append(grid);
+
+    const links = document.createElement("div");
+    links.className = "tmdb-detail-links";
+    const addLink = (label, href) => {
+        if (!href) return;
+        const link = document.createElement("a");
+        link.href = href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = label;
+        links.append(link);
+    };
+    addLink("Watch trailer", details.trailer);
+    addLink("Official website", details.homepage);
+    addLink("IMDb", details.imdb_id ? `https://www.imdb.com/title/${encodeURIComponent(details.imdb_id)}/` : null);
+    if (links.childElementCount) section.append(links);
+}
+
+async function loadTmdbDetails(row, section) {
+    const type = row.media_type === "tv" ? "tv" : "movie";
+    try {
+        const params = new URLSearchParams({ type, query: row.title });
+        const search = await tmdbRequest(`search?${params}`);
+        const normalize = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+        const matches = (search.results || []).filter(item => normalize(item.title) === normalize(row.title));
+        const match = row.release_year
+            ? matches.find(item => item.year === Number(row.release_year))
+            : matches[0];
+        if (!match) throw new Error("No exact title and year match was found on TMDb.");
+        const detailParams = new URLSearchParams({ id: String(match.id), type });
+        const details = await tmdbRequest(`details?${detailParams}`);
+        renderTmdbDetails(section, details);
+    } catch (error) {
+        const message = document.createElement("p");
+        message.className = "small-note";
+        message.textContent = `TMDb details could not be loaded: ${error.message}`;
+        section.replaceChildren(message);
+    }
+}
+
 async function loadRecentMovies() {
     recentMoviesMessage.textContent = "Loading recent releases…";
     try {
@@ -608,7 +711,14 @@ async function openMediaDetails(row) {
         copy.append(editForm);
     }
     heading.append(poster, copy);
-    mediaDetails.append(heading);
+    const tmdbSection = document.createElement("section");
+    tmdbSection.className = "tmdb-detail-section";
+    const tmdbLoading = document.createElement("p");
+    tmdbLoading.className = "small-note";
+    tmdbLoading.textContent = "Loading details from TMDb…";
+    tmdbSection.append(tmdbLoading);
+    mediaDetails.append(heading, tmdbSection);
+    loadTmdbDetails(row, tmdbSection);
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";

@@ -70,18 +70,57 @@ export async function onRequestGet({ request, params, env }) {
             const id = url.searchParams.get("id") || "";
             const type = url.searchParams.get("type") === "tv" ? "tv" : "movie";
             if (!/^\d{1,12}$/.test(id)) return jsonResponse({ error: "Invalid title ID." }, 400, 0);
-            const data = await requestTmdb(`/${type}/${id}`, { language: "en-US" }, env);
+            const append = type === "tv"
+                ? "credits,videos,content_ratings,keywords,external_ids"
+                : "credits,videos,release_dates,keywords,external_ids";
+            const data = await requestTmdb(`/${type}/${id}`, { language: "en-US", append_to_response: append }, env);
             if (data.notConfigured) return jsonResponse({ error: "TMDB is not configured." }, 503, 0);
             const date = type === "tv" ? data.first_air_date : data.release_date;
+            const crew = data.credits?.crew || [];
+            const videos = (data.videos?.results || [])
+                .filter(video => video.site === "YouTube" && video.type === "Trailer" && video.key)
+                .sort((left, right) => Number(right.official) - Number(left.official));
+            const keywords = type === "tv" ? data.keywords?.results : data.keywords?.keywords;
+            const usCertification = type === "tv"
+                ? data.content_ratings?.results?.find(item => item.iso_3166_1 === "US")?.rating
+                : data.release_dates?.results?.find(item => item.iso_3166_1 === "US")?.release_dates?.find(item => item.certification)?.certification;
             return jsonResponse({
                 id: data.id,
                 media_type: type,
                 title: data.title || data.name || "Untitled",
+                original_title: data.original_title || data.original_name || null,
                 year: date ? Number(date.slice(0, 4)) || null : null,
+                release_date: date || null,
+                last_release_date: type === "tv" ? data.last_air_date || null : null,
                 duration: type === "movie" ? data.runtime || null : null,
+                episode_runtimes: type === "tv" ? (data.episode_run_time || []).slice(0, 5) : [],
                 poster: image(data.poster_path, "w500"),
                 backdrop: image(data.backdrop_path, "w780"),
-                overview: data.overview || ""
+                overview: data.overview || "",
+                tagline: data.tagline || null,
+                genres: (data.genres || []).map(item => item.name).filter(Boolean),
+                rating: Number(data.vote_average) || null,
+                vote_count: Number(data.vote_count) || 0,
+                status: data.status || null,
+                certification: usCertification || null,
+                original_language: data.original_language || null,
+                spoken_languages: (data.spoken_languages || []).map(item => item.english_name || item.name).filter(Boolean),
+                production_companies: (data.production_companies || []).map(item => item.name).filter(Boolean).slice(0, 8),
+                production_countries: (data.production_countries || []).map(item => item.name).filter(Boolean).slice(0, 8),
+                budget: type === "movie" ? Number(data.budget) || null : null,
+                revenue: type === "movie" ? Number(data.revenue) || null : null,
+                popularity: Number(data.popularity) || null,
+                directors: crew.filter(item => item.job === "Director").map(item => item.name).filter(Boolean).slice(0, 5),
+                writers: crew.filter(item => ["Writer", "Screenplay", "Story"].includes(item.job)).map(item => item.name).filter(Boolean).slice(0, 8),
+                creators: (data.created_by || []).map(item => item.name).filter(Boolean).slice(0, 8),
+                cast: (data.credits?.cast || []).slice(0, 12).map(item => ({ name: item.name, character: item.character || null })).filter(item => item.name),
+                networks: (data.networks || []).map(item => item.name).filter(Boolean).slice(0, 8),
+                season_count: type === "tv" ? Number(data.number_of_seasons) || null : null,
+                episode_count: type === "tv" ? Number(data.number_of_episodes) || null : null,
+                keywords: (keywords || []).map(item => item.name).filter(Boolean).slice(0, 12),
+                homepage: data.homepage || null,
+                imdb_id: data.external_ids?.imdb_id || data.imdb_id || null,
+                trailer: videos[0]?.key ? `https://www.youtube.com/watch?v=${encodeURIComponent(videos[0].key)}` : null
             }, 200, 3600);
         }
 

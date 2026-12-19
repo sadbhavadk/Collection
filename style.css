@@ -539,6 +539,17 @@ input:focus {
 .detail-copy h2 { margin: 6px 0 8px; font-size: 26px; }
 .detail-copy p { color: #aaa; line-height: 1.6; }
 .detail-copy .detail-status { color: #c4afff; }
+.tmdb-detail-section { margin-top: 24px; padding-top: 18px; border-top: 1px solid #383838; }
+.tmdb-detail-section h3 { margin: 0 0 12px; font-size: 18px; }
+.tmdb-tagline { margin: 0 0 8px; color: #2cff05; font-style: italic; }
+.tmdb-overview { margin: 0 0 18px; color: #c7c7c7; font-size: 14px; line-height: 1.65; }
+.tmdb-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: 0; }
+.tmdb-detail-item { min-width: 0; }
+.tmdb-detail-item dt { margin-bottom: 4px; color: #888; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.tmdb-detail-item dd { margin: 0; color: #ededed; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.tmdb-detail-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.tmdb-detail-links a { padding: 7px 10px; color: #2cff05; text-decoration: none; border: 1px solid currentColor; border-radius: 6px; }
+.tmdb-detail-links a:hover { background: rgb(44 255 5 / 10%); }
 .status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .status-actions .secondary-button { padding: 8px 11px; font-size: 12px; }
 .status-actions .message { flex-basis: 100%; margin: 0; }
@@ -610,6 +621,12 @@ body[data-theme="light"] form label { color: #625d6c; }
 body[data-theme="light"] .detail-copy p,
 body[data-theme="light"] .edit-watch-time-form label,
 body[data-theme="light"] .episode-list li { color: #625d6c; }
+body[data-theme="light"] .tmdb-detail-section { border-color: #e1deea; }
+body[data-theme="light"] .tmdb-overview,
+body[data-theme="light"] .tmdb-detail-item dd { color: #45404e; }
+body[data-theme="light"] .tmdb-detail-item dt { color: #77717f; }
+body[data-theme="light"] .tmdb-tagline,
+body[data-theme="light"] .tmdb-detail-links a { color: #286c18; }
 body[data-theme="light"] .movie-form > label,
 body[data-theme="light"] .movie-form-grid label,
 body[data-theme="light"] .movie-progress-fields summary { color: #625d6c; }
@@ -670,6 +687,7 @@ footer {
     .detail-heading { gap: 14px; }
     .detail-poster { width: 105px; }
     .detail-copy h2 { font-size: 21px; }
+    .tmdb-detail-grid { grid-template-columns: 1fr; }
     .header-tools { gap: 10px; }
     .theme-toggle { padding: 7px 9px; }
     .header-tools .add-movie-button,
