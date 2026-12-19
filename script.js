@@ -586,59 +586,6 @@ async function openMediaDetails(row) {
     state.dataset.status = row.watch_status;
     state.textContent = statusLabel(row.watch_status);
     copy.append(title, meta, state);
-    const statusTransitions = row.watch_status === "in_progress"
-        ? [["watched", "Mark watched"], ["to_watch", "Move to To watch"]]
-        : [["in_progress", row.watch_status === "watched" ? "Mark in progress" : "Start watching"]];
-    if (statusTransitions.length) {
-        const statusActions = document.createElement("div");
-        statusActions.className = "status-actions";
-        const statusMessage = document.createElement("p");
-        statusMessage.className = "message";
-        statusMessage.setAttribute("aria-live", "polite");
-
-        for (const [nextStatus, label] of statusTransitions) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "secondary-button";
-            button.textContent = label;
-            button.addEventListener("click", async () => {
-                statusActions.querySelectorAll("button").forEach(action => { action.disabled = true; });
-                statusMessage.textContent = "Updating status…";
-                const ids = row.mediaIds || [row.id];
-                const update = { watch_status: nextStatus };
-                if (row.media_type === "movie") {
-                    if (nextStatus === "in_progress") {
-                        update.progress_watched = 0;
-                    } else if (nextStatus === "watched" && row.progress_duration > 0) {
-                        update.progress_watched = row.progress_duration;
-                    } else if (nextStatus === "to_watch") {
-                        update.progress_watched = 0;
-                    }
-                }
-                try {
-                    const { data, error } = await supabaseClient
-                        .from("media")
-                        .update(update)
-                        .in("id", ids)
-                        .select("id");
-                    if (error) throw error;
-                    if ((data || []).length !== ids.length) throw new Error("No matching titles were updated. Check your account access and try again.");
-
-                    const idSet = new Set(ids);
-                    collectionRows = collectionRows.map(item => idSet.has(item.id) ? { ...item, ...update } : item);
-                    Object.assign(row, update);
-                    renderCollection();
-                    await openMediaDetails(row);
-                } catch (error) {
-                    statusMessage.textContent = `Could not update status: ${error.message}`;
-                    statusActions.querySelectorAll("button").forEach(action => { action.disabled = false; });
-                }
-            });
-            statusActions.append(button);
-        }
-        statusActions.append(statusMessage);
-        copy.append(statusActions);
-    }
     if (row.media_type === "movie" && row.watch_status === "in_progress" && row.progress_duration > 0) {
         const progress = document.createElement("progress");
         progress.className = "movie-progress";
@@ -711,13 +658,67 @@ async function openMediaDetails(row) {
         copy.append(editForm);
     }
     heading.append(poster, copy);
+    const statusControl = document.createElement("div");
+    statusControl.className = "status-control";
+    const statusControlLabel = document.createElement("span");
+    statusControlLabel.className = "status-control-label";
+    statusControlLabel.textContent = "Watch status";
+    const statusToggle = document.createElement("div");
+    statusToggle.className = "status-toggle";
+    statusToggle.setAttribute("role", "group");
+    statusToggle.setAttribute("aria-label", "Change watch status");
+    const statusMessage = document.createElement("p");
+    statusMessage.className = "message";
+    statusMessage.setAttribute("aria-live", "polite");
+
+    for (const [nextStatus, label] of [["to_watch", "To watch"], ["in_progress", "In progress"], ["watched", "Watched"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "status-toggle-option";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(row.watch_status === nextStatus));
+        button.addEventListener("click", async () => {
+            if (row.watch_status === nextStatus) return;
+            statusToggle.querySelectorAll("button").forEach(action => { action.disabled = true; });
+            statusMessage.textContent = "Updating status…";
+            const ids = row.mediaIds || [row.id];
+            const update = { watch_status: nextStatus };
+            if (row.media_type === "movie") {
+                if (nextStatus === "in_progress" || nextStatus === "to_watch") {
+                    update.progress_watched = 0;
+                } else if (nextStatus === "watched" && row.progress_duration > 0) {
+                    update.progress_watched = row.progress_duration;
+                }
+            }
+            try {
+                const { data, error } = await supabaseClient
+                    .from("media")
+                    .update(update)
+                    .in("id", ids)
+                    .select("id");
+                if (error) throw error;
+                if ((data || []).length !== ids.length) throw new Error("No matching titles were updated. Check your account access and try again.");
+
+                const idSet = new Set(ids);
+                collectionRows = collectionRows.map(item => idSet.has(item.id) ? { ...item, ...update } : item);
+                Object.assign(row, update);
+                renderCollection();
+                await openMediaDetails(row);
+            } catch (error) {
+                statusMessage.textContent = `Could not update status: ${error.message}`;
+                statusToggle.querySelectorAll("button").forEach(action => { action.disabled = false; });
+            }
+        });
+        statusToggle.append(button);
+    }
+    statusControl.append(statusControlLabel, statusToggle, statusMessage);
     const tmdbSection = document.createElement("section");
     tmdbSection.className = "tmdb-detail-section";
     const tmdbLoading = document.createElement("p");
     tmdbLoading.className = "small-note";
     tmdbLoading.textContent = "Loading details from TMDb…";
     tmdbSection.append(tmdbLoading);
-    mediaDetails.append(heading, tmdbSection);
+    mediaDetails.append(heading, statusControl, tmdbSection);
     loadTmdbDetails(row, tmdbSection);
 
     const removeButton = document.createElement("button");
