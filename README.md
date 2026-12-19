@@ -1,6 +1,6 @@
 # Collection
 
-Collection is a small, static web app for keeping a personal movie and TV library. It supports accounts and cloud-saved library data, importing a Cinejoy backup, adding titles manually, tracking watch progress, and finding title details and recent releases through TMDb.
+Collection is a small, static web app for keeping a personal movie and TV library. It supports accounts and cloud-saved library data, importing a Cinejoy backup, adding titles manually, tracking watch progress, and finding title details and trending movies through TMDb.
 
 ## Project layout
 
@@ -17,7 +17,7 @@ Collection/
 └── .gitignore
 ```
 
-The browser files stay at the repository root because Cloudflare Pages serves this repository as a static site with no build step. `functions/` is the standard Cloudflare Pages Functions directory: Pages deploys those files as server-side routes alongside the static site. The dynamic `[action]` filename handles `/api/tmdb/search`, `/api/tmdb/details`, and `/api/tmdb/now-playing`.
+The browser files stay at the repository root because Cloudflare Pages serves this repository as a static site with no build step. `functions/` is the standard Cloudflare Pages Functions directory: Pages deploys those files as server-side routes alongside the static site. The dynamic `[action]` filename handles `/api/tmdb/search`, `/api/tmdb/details`, `/api/tmdb/episodes`, and `/api/tmdb/trending`.
 
 ## How TMDb requests work
 
@@ -25,7 +25,7 @@ The browser calls the same site's `/api/tmdb/...` route. The Pages Function vali
 
 Set `TMDB_API_READ_ACCESS_TOKEN` in the Cloudflare Pages project's **Settings → Variables and Secrets** as a production secret. Add a separate preview secret if you want the feature available in preview deployments. Do not commit the token, put it in `script.js`, or add it to a URL. If a token was ever published, revoke it with TMDb and replace the Cloudflare secret.
 
-TMDb is used for online title search, filling title metadata and posters, poster repair, and the recently released movie carousel. The app can still show and manage library records if TMDb is unavailable; these online lookup features need the secret configured.
+TMDb is used for online title search, filling title metadata and posters, poster repair, the full aired episode catalog, and the daily trending movie carousel. The app can still show and manage library records if TMDb is unavailable; these online lookup features need the secret configured.
 
 ## Supabase configuration
 

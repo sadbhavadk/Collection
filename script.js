@@ -476,9 +476,9 @@ async function loadTmdbDetails(row, section) {
 }
 
 async function loadRecentMovies() {
-    recentMoviesMessage.textContent = "Loading recent releases…";
+    recentMoviesMessage.textContent = "Loading what’s trending today…";
     try {
-        const data = await tmdbRequest("now-playing");
+        const data = await tmdbRequest("trending");
         recentMoviesTrack.replaceChildren();
         const candidates = (data.results || []).filter(movie => !collectionRows.some(row =>
             row.media_type === "movie" &&
@@ -499,7 +499,7 @@ async function loadRecentMovies() {
             release.className = "recent-movie-release";
             release.textContent = movie.release_date
                 ? new Date(`${movie.release_date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-                : "Recently released";
+                : "Trending today";
             const rating = document.createElement("span");
             rating.className = "recent-movie-rating";
             rating.textContent = movie.rating ? `★ ${movie.rating.toFixed(1)}` : "New";
@@ -507,8 +507,8 @@ async function loadRecentMovies() {
             recentMoviesTrack.append(card);
         }
         recentMoviesMessage.textContent = candidates.length
-            ? "Now playing, ordered by release date."
-            : "No recent releases are available right now.";
+            ? "Movies trending on TMDb today."
+            : "No trending movies are available right now.";
     } catch (error) {
         recentMoviesTrack.replaceChildren();
         recentMoviesMessage.replaceChildren(document.createTextNode(`${error.message} `));

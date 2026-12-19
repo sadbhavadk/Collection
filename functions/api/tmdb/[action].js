@@ -171,15 +171,13 @@ export async function onRequestGet({ request, params, env }) {
             return jsonResponse({ id: series.id, seasons: episodesBySeason }, 200, 1800);
         }
 
-        if (action === "now-playing") {
-            const data = await requestTmdb("/movie/now_playing", {
-                language: "en-US", page: 1, region: "US"
+        if (action === "trending" || action === "now-playing") {
+            const data = await requestTmdb("/trending/movie/day", {
+                language: "en-US", page: 1
             }, env);
             if (data.notConfigured) return jsonResponse({ error: "TMDB is not configured." }, 503, 0);
-            const today = new Date().toISOString().slice(0, 10);
             const results = (data.results || [])
-                .filter(item => !item.adult && item.poster_path && item.release_date && item.release_date <= today)
-                .sort((left, right) => right.release_date.localeCompare(left.release_date))
+                .filter(item => !item.adult && item.poster_path)
                 .slice(0, 16)
                 .map(item => movieResult(item, "movie"));
             return jsonResponse({ results }, 200, 1800);
