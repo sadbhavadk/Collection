@@ -117,11 +117,58 @@ export async function onRequestGet({ request, params, env }) {
                 networks: (data.networks || []).map(item => item.name).filter(Boolean).slice(0, 8),
                 season_count: type === "tv" ? Number(data.number_of_seasons) || null : null,
                 episode_count: type === "tv" ? Number(data.number_of_episodes) || null : null,
+                seasons: type === "tv" ? (data.seasons || []).map(item => ({
+                    season_number: Number(item.season_number),
+                    name: item.name || `Season ${item.season_number}`,
+                    air_date: item.air_date || null,
+                    episode_count: Number(item.episode_count) || 0
+                })) : [],
                 keywords: (keywords || []).map(item => item.name).filter(Boolean).slice(0, 12),
                 homepage: data.homepage || null,
                 imdb_id: data.external_ids?.imdb_id || data.imdb_id || null,
                 trailer: videos[0]?.key ? `https://www.youtube.com/watch?v=${encodeURIComponent(videos[0].key)}` : null
             }, 200, 3600);
+        }
+
+        if (action === "episodes") {
+            const id = url.searchParams.get("id") || "";
+            if (!/^\d{1,12}$/.test(id)) return jsonResponse({ error: "Invalid series ID." }, 400, 0);
+            const series = await requestTmdb(`/tv/${id}`, { language: "en-US" }, env);
+            if (series.notConfigured) return jsonResponse({ error: "TMDB is not configured." }, 503, 0);
+            const today = new Date().toISOString().slice(0, 10);
+            const seasons = (series.seasons || [])
+                .filter(season => Number.isInteger(Number(season.season_number)) &&
+                    Number(season.episode_count) > 0 &&
+                    (!season.air_date || season.air_date <= today))
+                .sort((left, right) => left.season_number - right.season_number);
+            const episodesBySeason = [];
+            for (let index = 0; index < seasons.length; index += 4) {
+                const batch = seasons.slice(index, index + 4);
+                const batchResults = await Promise.all(batch.map(async season => {
+                    const data = await requestTmdb(`/tv/${id}/season/${season.season_number}`, { language: "en-US" }, env);
+                    if (data.notConfigured) return null;
+                    return {
+                        season_number: Number(season.season_number),
+                        name: data.name || season.name || `Season ${season.season_number}`,
+                        episodes: (data.episodes || [])
+                            .filter(episode => !episode.air_date || episode.air_date <= today)
+                            .map(episode => ({
+                                season_number: Number(season.season_number),
+                                episode_number: Number(episode.episode_number),
+                                title: episode.name || `Episode ${episode.episode_number}`,
+                                air_date: episode.air_date || null,
+                                overview: episode.overview || "",
+                                runtime: Number(episode.runtime) || null
+                            }))
+                            .sort((left, right) => left.episode_number - right.episode_number)
+                    };
+                }));
+                if (batchResults.some(result => result === null)) {
+                    return jsonResponse({ error: "TMDB is not configured." }, 503, 0);
+                }
+                episodesBySeason.push(...batchResults);
+            }
+            return jsonResponse({ id: series.id, seasons: episodesBySeason }, 200, 1800);
         }
 
         if (action === "now-playing") {

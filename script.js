@@ -465,11 +465,13 @@ async function loadTmdbDetails(row, section) {
         const detailParams = new URLSearchParams({ id: String(match.id), type });
         const details = await tmdbRequest(`details?${detailParams}`);
         renderTmdbDetails(section, details);
+        return details;
     } catch (error) {
         const message = document.createElement("p");
         message.className = "small-note";
         message.textContent = `TMDb details could not be loaded: ${error.message}`;
         section.replaceChildren(message);
+        return null;
     }
 }
 
@@ -719,7 +721,7 @@ async function openMediaDetails(row) {
     tmdbLoading.textContent = "Loading details from TMDb…";
     tmdbSection.append(tmdbLoading);
     mediaDetails.append(heading, statusControl, tmdbSection);
-    loadTmdbDetails(row, tmdbSection);
+    const tmdbDetailsPromise = loadTmdbDetails(row, tmdbSection);
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
@@ -733,42 +735,122 @@ async function openMediaDetails(row) {
         seasonSection.className = "season-list";
         const seasonHeading = document.createElement("h3");
         seasonHeading.textContent = "Seasons and episodes";
-        seasonSection.append(seasonHeading);
-        const [seasonResult, episodeResult] = await Promise.all([
+        const seasonLoading = document.createElement("p");
+        seasonLoading.className = "small-note";
+        seasonLoading.textContent = "Loading all aired episodes…";
+        seasonSection.append(seasonHeading, seasonLoading);
+        mediaDetails.append(seasonSection);
+        if (!mediaDialog.open) mediaDialog.showModal();
+
+        const [seasonResult, episodeResult, tmdbDetails] = await Promise.all([
             supabaseClient.from("seasons").select("id,season_number,title").in("media_id", row.mediaIds || [row.id]).order("season_number"),
-            supabaseClient.from("episodes").select("season_number,episode_number,title,watched,progress_duration,progress_watched").in("media_id", row.mediaIds || [row.id]).order("season_number").order("episode_number")
+            supabaseClient.from("episodes").select("season_number,episode_number,title,watched,progress_duration,progress_watched").in("media_id", row.mediaIds || [row.id]).order("season_number").order("episode_number"),
+            tmdbDetailsPromise
         ]);
         if (seasonResult.error || episodeResult.error) {
             const error = document.createElement("p");
             error.textContent = `Could not load episode details: ${(seasonResult.error || episodeResult.error).message}`;
-            seasonSection.append(error);
+            seasonLoading.replaceWith(error);
         } else {
-            const episodesBySeason = new Map();
-            const seenEpisodes = new Set();
+            const localEpisodes = new Map();
             for (const episode of episodeResult.data || []) {
                 const episodeKey = `${episode.season_number}:${episode.episode_number}`;
-                if (seenEpisodes.has(episodeKey)) continue;
-                seenEpisodes.add(episodeKey);
-                if (!episodesBySeason.has(episode.season_number)) episodesBySeason.set(episode.season_number, []);
-                episodesBySeason.get(episode.season_number).push(episode);
+                const existing = localEpisodes.get(episodeKey);
+                const complete = episode.watched || (episode.progress_duration > 0 && episode.progress_watched >= episode.progress_duration);
+                const existingComplete = existing?.watched || (existing?.progress_duration > 0 && existing.progress_watched >= existing.progress_duration);
+                if (!existing || (complete && !existingComplete) || (complete === existingComplete && episode.progress_watched > (existing.progress_watched || 0))) {
+                    localEpisodes.set(episodeKey, episode);
+                }
             }
-            const uniqueSeasons = new Map();
-            for (const season of seasonResult.data || []) uniqueSeasons.set(season.season_number, season);
-            for (const season of [...uniqueSeasons.values()].sort((a, b) => a.season_number - b.season_number)) {
+
+            let catalogSeasons = [];
+            let catalogError = null;
+            if (tmdbDetails?.id) {
+                try {
+                    const params = new URLSearchParams({ id: String(tmdbDetails.id) });
+                    const catalog = await tmdbRequest(`episodes?${params}`);
+                    catalogSeasons = catalog.seasons || [];
+                } catch (error) {
+                    catalogError = error;
+                }
+            }
+
+            const seasonMap = new Map();
+            for (const season of catalogSeasons) {
+                seasonMap.set(Number(season.season_number), { ...season, episodes: season.episodes || [] });
+            }
+            for (const season of seasonResult.data || []) {
+                if (!seasonMap.has(Number(season.season_number))) {
+                    seasonMap.set(Number(season.season_number), { ...season, episodes: [] });
+                }
+            }
+            for (const episode of localEpisodes.values()) {
+                if (!seasonMap.has(Number(episode.season_number))) {
+                    seasonMap.set(Number(episode.season_number), { season_number: Number(episode.season_number), title: `Season ${episode.season_number}`, episodes: [] });
+                }
+            }
+
+            const airedCatalogEpisodes = catalogSeasons.flatMap(season => season.episodes || []);
+            const watchedCatalogCount = airedCatalogEpisodes.filter(episode => {
+                const local = localEpisodes.get(`${episode.season_number}:${episode.episode_number}`);
+                return local && (local.watched || (local.progress_duration > 0 && local.progress_watched >= local.progress_duration));
+            }).length;
+            if (airedCatalogEpisodes.length > 0 && watchedCatalogCount < airedCatalogEpisodes.length && row.watch_status === "watched") {
+                const ids = row.mediaIds || [row.id];
+                const { data, error } = await supabaseClient.from("media").update({ watch_status: "in_progress" }).in("id", ids).select("id");
+                if (!error && (data || []).length === ids.length) {
+                    row.watch_status = "in_progress";
+                    collectionRows = collectionRows.map(item => ids.includes(item.id) ? { ...item, watch_status: "in_progress" } : item);
+                    state.dataset.status = "in_progress";
+                    state.textContent = statusLabel("in_progress");
+                    statusToggle.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.textContent === "In progress")));
+                    renderCollection();
+                } else {
+                    statusMessage.textContent = "Episodes remain unwatched, but the series status could not be updated.";
+                }
+            }
+
+            seasonLoading.remove();
+            if (catalogError) {
+                const note = document.createElement("p");
+                note.className = "small-note";
+                note.textContent = "TMDb episode data is unavailable. Showing episodes saved in your collection.";
+                seasonSection.append(note);
+            }
+
+            const sortedSeasons = [...seasonMap.values()].sort((a, b) => Number(a.season_number) - Number(b.season_number));
+            for (const season of sortedSeasons) {
                 const details = document.createElement("details");
                 const summary = document.createElement("summary");
-                const episodes = episodesBySeason.get(season.season_number) || [];
-                summary.textContent = `${season.title || `Season ${season.season_number}`} · ${episodes.length} episodes`;
+                const seasonNumber = Number(season.season_number);
+                const episodes = new Map();
+                for (const episode of season.episodes || []) {
+                    const number = Number(episode.episode_number);
+                    const local = localEpisodes.get(`${seasonNumber}:${number}`);
+                    episodes.set(number, { ...episode, season_number: seasonNumber, local });
+                }
+                for (const [key, local] of localEpisodes) {
+                    if (Number(local.season_number) === seasonNumber && !episodes.has(Number(local.episode_number))) {
+                        episodes.set(Number(local.episode_number), { episode_number: Number(local.episode_number), title: local.title || "Untitled episode", season_number: seasonNumber, local });
+                    }
+                }
+                const orderedEpisodes = [...episodes.values()].sort((a, b) => a.episode_number - b.episode_number);
+                const remainingCount = orderedEpisodes.filter(episode => {
+                    const local = episode.local;
+                    return !local || !(local.watched || (local.progress_duration > 0 && local.progress_watched >= local.progress_duration));
+                }).length;
+                summary.textContent = `${season.title || `Season ${seasonNumber}`} · ${orderedEpisodes.length} episodes · ${remainingCount} remaining`;
                 const list = document.createElement("ul");
                 list.className = "episode-list";
-                for (const episode of episodes) {
+                for (const episode of orderedEpisodes) {
                     const item = document.createElement("li");
                     const episodeTitle = document.createElement("span");
-                    episodeTitle.textContent = `${episode.episode_number}. ${episode.title || "Untitled episode"}`;
+                    episodeTitle.textContent = `${episode.episode_number}. ${episode.title || "Untitled episode"}${episode.air_date ? ` · ${new Date(`${episode.air_date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}`;
                     const episodeStatus = document.createElement("span");
                     episodeStatus.className = "episode-state";
-                    const complete = episode.watched || (episode.progress_duration > 0 && episode.progress_watched >= episode.progress_duration);
-                    const partial = episode.progress_watched > 0 && !complete;
+                    const local = episode.local;
+                    const complete = local?.watched || (local?.progress_duration > 0 && local.progress_watched >= local.progress_duration);
+                    const partial = local?.progress_watched > 0 && !complete;
                     episodeStatus.textContent = complete ? "Watched" : partial ? "In progress" : "To watch";
                     item.append(episodeTitle, episodeStatus);
                     list.append(item);
@@ -776,8 +858,13 @@ async function openMediaDetails(row) {
                 details.append(summary, list);
                 seasonSection.append(details);
             }
+            if (!sortedSeasons.length) {
+                const empty = document.createElement("p");
+                empty.className = "small-note";
+                empty.textContent = "No season or episode information is available.";
+                seasonSection.append(empty);
+            }
         }
-        mediaDetails.append(seasonSection);
     }
     if (!mediaDialog.open) mediaDialog.showModal();
 }
