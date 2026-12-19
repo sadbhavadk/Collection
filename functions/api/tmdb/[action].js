@@ -172,14 +172,15 @@ export async function onRequestGet({ request, params, env }) {
         }
 
         if (action === "trending" || action === "now-playing") {
-            const data = await requestTmdb("/trending/movie/day", {
+            const type = url.searchParams.get("type") === "tv" ? "tv" : "movie";
+            const data = await requestTmdb(`/trending/${type}/day`, {
                 language: "en-US", page: 1
             }, env);
             if (data.notConfigured) return jsonResponse({ error: "TMDB is not configured." }, 503, 0);
             const results = (data.results || [])
                 .filter(item => !item.adult && item.poster_path)
                 .slice(0, 16)
-                .map(item => movieResult(item, "movie"));
+                .map(item => movieResult(item, type));
             return jsonResponse({ results }, 200, 1800);
         }
 

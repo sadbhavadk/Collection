@@ -49,6 +49,8 @@ const manualSeriesProgress = document.getElementById("series-progress-fields");
 const themeToggle = document.getElementById("theme-toggle");
 const recentMoviesMessage = document.getElementById("recent-movies-message");
 const recentMoviesTrack = document.getElementById("recent-movies-track");
+const trendingMoviesButton = document.getElementById("trending-movies-button");
+const trendingTvButton = document.getElementById("trending-tv-button");
 const watchedCountValue = document.getElementById("watched-count-value");
 const watchedMovieCount = document.getElementById("watched-movie-count");
 const watchedSeriesCount = document.getElementById("watched-series-count");
@@ -57,6 +59,8 @@ let selectedImportData = null;
 let selectedImportPlan = null;
 let collectionRows = [];
 let loadedUserId = null;
+let trendingType = "movie";
+let trendingLoadSequence = 0;
 
 function applyTheme(theme) {
     const selectedTheme = theme === "light" ? "light" : "dark";
@@ -482,20 +486,24 @@ async function loadTmdbDetails(row, section) {
     }
 }
 
-async function loadRecentMovies() {
-    recentMoviesMessage.textContent = "Loading what’s trending today…";
+async function loadRecentMovies(type = trendingType) {
+    const requestSequence = ++trendingLoadSequence;
+    const typeLabel = type === "tv" ? "TV series" : "movies";
+    recentMoviesMessage.textContent = `Loading trending ${typeLabel}…`;
     try {
-        const data = await tmdbRequest("trending");
+        const params = new URLSearchParams({ type });
+        const data = await tmdbRequest(`trending?${params}`);
+        if (requestSequence !== trendingLoadSequence) return;
         recentMoviesTrack.replaceChildren();
         const candidates = (data.results || []).filter(movie => !collectionRows.some(row =>
-            row.media_type === "movie" &&
+            row.media_type === type &&
             String(row.title).trim().toLocaleLowerCase() === String(movie.title).trim().toLocaleLowerCase() &&
             (!row.release_year || !movie.year || row.release_year === movie.year)
         ));
         for (const movie of candidates) {
             const card = document.createElement("a");
             card.className = "recent-movie-card";
-            card.href = `https://www.themoviedb.org/movie/${movie.id}`;
+            card.href = `https://www.themoviedb.org/${type}/${movie.id}`;
             card.target = "_blank";
             card.rel = "noreferrer";
             card.setAttribute("aria-label", `View ${movie.title} on TMDB`);
@@ -514,9 +522,10 @@ async function loadRecentMovies() {
             recentMoviesTrack.append(card);
         }
         recentMoviesMessage.textContent = candidates.length
-            ? "Movies trending on TMDb today."
-            : "No trending movies are available right now.";
+            ? `${type === "tv" ? "TV series" : "Movies"} trending on TMDb today.`
+            : `No trending ${typeLabel} are available right now.`;
     } catch (error) {
+        if (requestSequence !== trendingLoadSequence) return;
         recentMoviesTrack.replaceChildren();
         recentMoviesMessage.replaceChildren(document.createTextNode(`${error.message} `));
         if (error.message.includes("TMDB API token")) {
@@ -528,6 +537,14 @@ async function loadRecentMovies() {
             recentMoviesMessage.append(link);
         }
     }
+}
+
+function setTrendingType(type) {
+    trendingType = type === "tv" ? "tv" : "movie";
+    const isMovies = trendingType === "movie";
+    trendingMoviesButton.setAttribute("aria-pressed", String(isMovies));
+    trendingTvButton.setAttribute("aria-pressed", String(!isMovies));
+    loadRecentMovies(trendingType);
 }
 
 let posterRepairStartedFor = null;
@@ -566,6 +583,8 @@ async function repairMissingPosters() {
     }
 }
 
+trendingMoviesButton.addEventListener("click", () => setTrendingType("movie"));
+trendingTvButton.addEventListener("click", () => setTrendingType("tv"));
 document.getElementById("recent-movies-prev").addEventListener("click", () => {
     recentMoviesTrack.scrollBy({ left: -recentMoviesTrack.clientWidth * 0.8, behavior: "smooth" });
 });
