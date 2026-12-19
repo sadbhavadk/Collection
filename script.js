@@ -585,12 +585,6 @@ async function repairMissingPosters() {
 
 trendingMoviesButton.addEventListener("click", () => setTrendingType("movie"));
 trendingTvButton.addEventListener("click", () => setTrendingType("tv"));
-document.getElementById("recent-movies-prev").addEventListener("click", () => {
-    recentMoviesTrack.scrollBy({ left: -recentMoviesTrack.clientWidth * 0.8, behavior: "smooth" });
-});
-document.getElementById("recent-movies-next").addEventListener("click", () => {
-    recentMoviesTrack.scrollBy({ left: recentMoviesTrack.clientWidth * 0.8, behavior: "smooth" });
-});
 
 async function openMediaDetails(row) {
     mediaDetails.replaceChildren();
