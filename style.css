@@ -346,6 +346,8 @@ input:focus {
 .recent-movie-card h3 { overflow: hidden; margin: 8px 0 3px; font-size: 13px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .recent-movie-release { margin: 0; color: #999; font-size: 11px; }
 .recent-movie-rating { display: inline-block; margin-top: 5px; color: #ffb24d; font-size: 11px; }
+.watched-count { display: flex; align-items: baseline; gap: 8px; margin: -16px 0 26px; color: #aaa; font-size: 13px; }
+.watched-count span:first-child { color: #2cff05; font-size: 22px; font-weight: 800; line-height: 1; }
 
 .collection-controls input,
 .collection-controls select {
@@ -610,6 +612,8 @@ body[data-theme="light"] .subtitle,
 body[data-theme="light"] .media-meta,
 body[data-theme="light"] .small-note,
 body[data-theme="light"] footer { color: #746f7e; }
+body[data-theme="light"] .watched-count { color: #746f7e; }
+body[data-theme="light"] .watched-count span:first-child { color: #347a1f; }
 body[data-theme="light"] .auth-card,
 body[data-theme="light"] .import-card,
 body[data-theme="light"] .media-dialog { background: #fff; border-color: #e1deea; }
