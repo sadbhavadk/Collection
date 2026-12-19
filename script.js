@@ -50,7 +50,8 @@ const themeToggle = document.getElementById("theme-toggle");
 const recentMoviesMessage = document.getElementById("recent-movies-message");
 const recentMoviesTrack = document.getElementById("recent-movies-track");
 const watchedCountValue = document.getElementById("watched-count-value");
-const watchedCountLabel = document.getElementById("watched-count-label");
+const watchedMovieCount = document.getElementById("watched-movie-count");
+const watchedSeriesCount = document.getElementById("watched-series-count");
 
 let selectedImportData = null;
 let selectedImportPlan = null;
@@ -306,9 +307,10 @@ function renderCollection() {
             uniqueRows.set(key, { ...row, mediaIds: [row.id] });
         }
     }
-    const watchedCount = [...uniqueRows.values()].filter(row => row.watch_status === "watched").length;
-    watchedCountValue.textContent = watchedCount.toLocaleString();
-    watchedCountLabel.textContent = watchedCount === 1 ? "title watched" : "titles watched";
+    const watchedRows = [...uniqueRows.values()].filter(row => row.watch_status === "watched");
+    watchedCountValue.textContent = watchedRows.length.toLocaleString();
+    watchedMovieCount.textContent = watchedRows.filter(row => row.media_type === "movie").length.toLocaleString();
+    watchedSeriesCount.textContent = watchedRows.filter(row => row.media_type === "tv").length.toLocaleString();
     const rows = [...uniqueRows.values()].filter(row =>
         (!query || row.title.toLocaleLowerCase().includes(query)) &&
         (type === "all" || row.media_type === type) &&

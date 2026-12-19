@@ -79,7 +79,11 @@
                     <p id="recent-movies-message" class="small-note" aria-live="polite">Loading what’s trending today…</p>
                     <div id="recent-movies-track" class="recent-movies-track"></div>
                 </section>
-                <p class="watched-count" aria-live="polite"><span id="watched-count-value">0</span><span id="watched-count-label">titles watched</span></p>
+                <div class="watched-stats" aria-label="Your watched collection" aria-live="polite">
+                    <div class="watched-stat"><strong id="watched-count-value">0</strong><span>Titles watched</span></div>
+                    <div class="watched-stat"><strong id="watched-movie-count">0</strong><span>Movies watched</span></div>
+                    <div class="watched-stat"><strong id="watched-series-count">0</strong><span>Series watched</span></div>
+                </div>
                 <div class="collection-controls">
                     <label class="search-field">
                         <span class="visually-hidden">Search titles</span>
