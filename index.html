@@ -129,6 +129,10 @@
                         Add movies and shows from a Cinejoy JSON backup, including posters and viewing progress.
                     </p>
                     <input id="cinejoy-file" type="file" accept=".json,application/json" hidden>
+                    <div id="import-dropzone" class="import-dropzone" tabindex="0" role="button" aria-label="Choose or drop a JSON backup file">
+                        <span class="import-dropzone-icon" aria-hidden="true">↓</span>
+                        <span><strong>Drop your JSON backup here</strong><small>or choose a file below</small></span>
+                    </div>
                     <div class="import-actions">
                         <button id="choose-file-button" class="secondary-button" type="button">Choose JSON file</button>
                         <button id="import-button" class="primary-button" type="button" disabled>Import library</button>

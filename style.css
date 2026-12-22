@@ -210,6 +210,28 @@ input:focus {
     line-height: 1.6;
 }
 
+.import-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 650px;
+    margin-top: 20px;
+    padding: 18px;
+    color: #bbb;
+    background: #151515;
+    border: 1px dashed #666;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+.import-dropzone:hover,
+.import-dropzone:focus-visible,
+.import-dropzone.is-dragging { border-color: #2cff05; background: #1b2418; outline: none; }
+.import-dropzone > span:last-child { display: grid; gap: 4px; }
+.import-dropzone strong { color: #eee; font-size: 13px; }
+.import-dropzone small { color: #999; font-size: 12px; }
+.import-dropzone-icon { display: grid; width: 38px; height: 38px; place-items: center; color: #2cff05; border: 1px solid #3a5b32; border-radius: 8px; font-size: 24px; }
+
 .import-actions {
     display: flex;
     flex-wrap: wrap;
@@ -610,6 +632,13 @@ body[data-theme="light"]::before {
 body[data-theme="light"] .header,
 body[data-theme="light"] footer { border-color: #dedbe6; }
 body[data-theme="light"] .recent-movies-section { border-color: #dedbe6; }
+body[data-theme="light"] .import-dropzone { color: #625d6c; background: #f8f6fb; border-color: #aaa4b5; }
+body[data-theme="light"] .import-dropzone:hover,
+body[data-theme="light"] .import-dropzone:focus-visible,
+body[data-theme="light"] .import-dropzone.is-dragging { background: #eff7ec; border-color: #347a1f; }
+body[data-theme="light"] .import-dropzone strong { color: #282532; }
+body[data-theme="light"] .import-dropzone small { color: #746f7e; }
+body[data-theme="light"] .import-dropzone-icon { color: #347a1f; border-color: #b7d2ad; }
 body[data-theme="light"] .trending-type-toggle { background: #f4f1f8; border-color: #d7d2e0; }
 body[data-theme="light"] .trending-type-button { color: #5e5867; }
 body[data-theme="light"] .trending-type-button:hover:not([aria-pressed="true"]) { color: #282532; background: #e8e3ef; }

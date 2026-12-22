@@ -22,6 +22,7 @@ const logoutButton = document.getElementById("logout-button");
 
 // Import elements
 const cinejoyFileInput = document.getElementById("cinejoy-file");
+const importDropzone = document.getElementById("import-dropzone");
 const chooseFileButton = document.getElementById("choose-file-button");
 const importButton = document.getElementById("import-button");
 const selectedFileName = document.getElementById("selected-file-name");
@@ -1326,16 +1327,42 @@ function setImportMessage(message, isError = false) {
 chooseFileButton.addEventListener("click", () => {
     cinejoyFileInput.click();
 });
+importDropzone.addEventListener("click", () => cinejoyFileInput.click());
+importDropzone.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        cinejoyFileInput.click();
+    }
+});
+for (const eventName of ["dragenter", "dragover"]) {
+    importDropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        importDropzone.classList.add("is-dragging");
+    });
+}
+for (const eventName of ["dragleave", "drop"]) {
+    importDropzone.addEventListener(eventName, event => {
+        event.preventDefault();
+        importDropzone.classList.remove("is-dragging");
+    });
+}
+importDropzone.addEventListener("drop", event => {
+    const file = [...(event.dataTransfer?.files || [])].find(item => /\.json$/i.test(item.name) || item.type === "application/json");
+    if (!file) {
+        selectedFileName.textContent = "Choose a .json backup file.";
+        setImportMessage("Only JSON backup files can be imported.", true);
+        return;
+    }
+    loadImportFile(file);
+});
 
-// Read and validate the selected JSON file
-cinejoyFileInput.addEventListener("change", async () => {
+// Read and validate a selected or dropped JSON file
+async function loadImportFile(file) {
     selectedImportData = null;
     selectedImportPlan = null;
     importButton.disabled = true;
     importPreview.hidden = true;
     importMessage.textContent = "";
-
-    const file = cinejoyFileInput.files[0];
 
     if (!file) {
         selectedFileName.textContent = "No file selected.";
@@ -1371,7 +1398,9 @@ cinejoyFileInput.addEventListener("change", async () => {
             true
         );
     }
-});
+}
+
+cinejoyFileInput.addEventListener("change", () => loadImportFile(cinejoyFileInput.files[0]));
 
 // Divide large imports into smaller batches
 function splitIntoBatches(items, batchSize) {
