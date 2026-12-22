@@ -593,7 +593,8 @@ input:focus {
 .season-list summary { padding: 13px 0; cursor: pointer; }
 .episode-list { list-style: none; margin: 0; padding: 0 0 12px; }
 .episode-list li { display: flex; justify-content: space-between; gap: 15px; padding: 7px 0; color: #bbb; font-size: 13px; }
-.episode-state { color: #a78bfa; white-space: nowrap; }
+.episode-status-select { flex: 0 0 auto; min-width: 112px; padding: 6px 8px; color: #fff; background: #2d2d2d; border: 1px solid #484848; border-radius: 6px; font-size: 12px; }
+.episode-status-select:disabled { opacity: .65; }
 
 body[data-theme="light"] {
     background-color: #f2f0f7;
@@ -789,8 +790,8 @@ body[data-theme="dark"] .primary-button,
 body[data-theme="dark"] .auth-tabs button.selected,
 body[data-theme="dark"] .eyebrow,
 body[data-theme="dark"] .message,
-body[data-theme="dark"] .preview-stats strong,
-body[data-theme="dark"] .episode-state { color: #2cff05; }
+body[data-theme="dark"] .preview-stats strong { color: #2cff05; }
+body[data-theme="light"] .episode-status-select { color: #282532; background: #fff; border-color: #d7d2e0; }
 body[data-theme="dark"] .primary-button {
     background: #2cff05;
     color: #000;

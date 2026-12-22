@@ -764,7 +764,7 @@ async function openMediaDetails(row) {
 
         const [seasonResult, episodeResult, tmdbDetails] = await Promise.all([
             supabaseClient.from("seasons").select("id,season_number,title").in("media_id", row.mediaIds || [row.id]).order("season_number"),
-            supabaseClient.from("episodes").select("season_number,episode_number,title,watched,progress_duration,progress_watched").in("media_id", row.mediaIds || [row.id]).order("season_number").order("episode_number"),
+            supabaseClient.from("episodes").select("id,media_id,season_number,episode_number,title,watched,progress_duration,progress_watched,tmdb_episode_id").in("media_id", row.mediaIds || [row.id]).order("season_number").order("episode_number"),
             tmdbDetailsPromise
         ]);
         if (seasonResult.error || episodeResult.error) {
@@ -866,12 +866,60 @@ async function openMediaDetails(row) {
                     const item = document.createElement("li");
                     const episodeTitle = document.createElement("span");
                     episodeTitle.textContent = `${episode.episode_number}. ${episode.title || "Untitled episode"}${episode.air_date ? ` · ${new Date(`${episode.air_date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}`;
-                    const episodeStatus = document.createElement("span");
-                    episodeStatus.className = "episode-state";
                     const local = episode.local;
                     const complete = local?.watched || (local?.progress_duration > 0 && local.progress_watched >= local.progress_duration);
                     const partial = local?.progress_watched > 0 && !complete;
-                    episodeStatus.textContent = complete ? "Watched" : partial ? "In progress" : "To watch";
+                    const episodeStatus = document.createElement("select");
+                    episodeStatus.className = "episode-status-select";
+                    episodeStatus.setAttribute("aria-label", `Season ${seasonNumber}, episode ${episode.episode_number} status`);
+                    for (const [value, label] of [["to_watch", "To watch"], ["in_progress", "In progress"], ["watched", "Watched"]]) {
+                        const option = document.createElement("option");
+                        option.value = value;
+                        option.textContent = label;
+                        episodeStatus.append(option);
+                    }
+                    episodeStatus.value = complete ? "watched" : partial ? "in_progress" : "to_watch";
+                    episodeStatus.addEventListener("change", async () => {
+                        const nextStatus = episodeStatus.value;
+                        episodeStatus.disabled = true;
+                        try {
+                            const mediaId = local?.media_id || row.id;
+                            const update = {
+                                media_id: mediaId,
+                                season_number: seasonNumber,
+                                episode_number: Number(episode.episode_number),
+                                title: episode.title || local?.title || null,
+                                tmdb_episode_id: episode.id ? String(episode.id) : (local?.tmdb_episode_id || null),
+                                watched: nextStatus === "watched",
+                                progress_duration: local?.progress_duration ?? null,
+                                progress_watched: nextStatus === "watched"
+                                    ? (local?.progress_duration || local?.progress_watched || 1)
+                                    : nextStatus === "in_progress"
+                                        ? (local?.progress_watched || 1)
+                                        : 0
+                            };
+                            const { error } = await supabaseClient.from("episodes").upsert(update, { onConflict: "media_id,season_number,episode_number" });
+                            if (error) throw error;
+                            if (local) Object.assign(local, update);
+                            else {
+                                const saved = { ...update };
+                                localEpisodes.set(`${seasonNumber}:${episode.episode_number}`, saved);
+                                episode.local = saved;
+                            }
+                            summary.textContent = `${season.title || `Season ${seasonNumber}`} · ${orderedEpisodes.length} episodes · ${orderedEpisodes.filter(item => {
+                                const saved = item.local;
+                                return !saved || !(saved.watched || (saved.progress_duration > 0 && saved.progress_watched >= saved.progress_duration));
+                            }).length} remaining`;
+                        } catch (error) {
+                            episodeStatus.value = complete ? "watched" : partial ? "in_progress" : "to_watch";
+                            const statusMessage = document.createElement("p");
+                            statusMessage.className = "small-note";
+                            statusMessage.textContent = `Could not update episode: ${error.message}`;
+                            seasonSection.prepend(statusMessage);
+                        } finally {
+                            episodeStatus.disabled = false;
+                        }
+                    });
                     item.append(episodeTitle, episodeStatus);
                     list.append(item);
                 }
