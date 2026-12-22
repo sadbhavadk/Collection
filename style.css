@@ -340,14 +340,9 @@ input:focus {
 .import-drawer summary:hover { color: #fff; }
 .import-drawer[open] summary { color: #a78bfa; }
 .import-drawer .import-card {
-    position: relative;
     max-width: 760px;
     margin: 8px auto 0;
 }
-.close-import-button { position: absolute; top: 20px; right: 20px; padding: 8px 12px; color: #ddd; background: #2d2d2d; border: 1px solid #484848; border-radius: 7px; cursor: pointer; }
-.close-import-button:hover { color: #fff; border-color: #2cff05; }
-body[data-theme="light"] .close-import-button { color: #282532; background: #f4f1f8; border-color: #d7d2e0; }
-body[data-theme="light"] .close-import-button:hover { border-color: #347a1f; }
 
 .collection-controls {
     display: grid;
