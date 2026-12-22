@@ -23,6 +23,8 @@ const logoutButton = document.getElementById("logout-button");
 // Import elements
 const cinejoyFileInput = document.getElementById("cinejoy-file");
 const importDropzone = document.getElementById("import-dropzone");
+const importDrawer = document.getElementById("import-drawer");
+const closeImportButton = document.getElementById("close-import-button");
 const chooseFileButton = document.getElementById("choose-file-button");
 const importButton = document.getElementById("import-button");
 const selectedFileName = document.getElementById("selected-file-name");
@@ -1326,6 +1328,10 @@ function setImportMessage(message, isError = false) {
 
 chooseFileButton.addEventListener("click", () => {
     cinejoyFileInput.click();
+});
+closeImportButton.addEventListener("click", () => {
+    importDrawer.open = false;
+    importDrawer.querySelector("summary").focus();
 });
 importDropzone.addEventListener("click", () => cinejoyFileInput.click());
 importDropzone.addEventListener("keydown", event => {
